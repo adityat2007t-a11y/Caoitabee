@@ -1,32 +1,32 @@
 import React, { useState, useMemo } from 'react';
-import { Calculator, RotateCcw, ArrowRight, PieChart, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calculator, RotateCcw, ArrowRight, PieChart, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react';
 
 interface EMICalculatorProps {
   onNavigateToApply?: (loanType?: string) => void;
 }
 
 export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateToApply }) => {
-  const [loanAmount, setLoanAmount] = useState<number>(5000000); // 50 Lakhs
-  const [interestRate, setInterestRate] = useState<number>(8.5); // 8.5%
-  const [tenureYears, setTenureYears] = useState<number>(20); // 20 years
+  const [loanAmount, setLoanAmount] = useState<number>(5000000); // Default ₹50 Lakhs
+  const [interestRate, setInterestRate] = useState<number>(8.5); // Default 8.5%
+  const [tenureYears, setTenureYears] = useState<number>(20); // Default 20 years
   const [showAmortization, setShowAmortization] = useState(false);
 
-  // EMI Math Calculation
+  // Accurate EMI Mathematics: E = P * r * (1 + r)^n / ((1 + r)^n - 1)
   const { monthlyEMI, totalInterest, totalPayment, principalPercent, interestPercent, amortizationSchedule } =
     useMemo(() => {
       const p = Math.max(10000, loanAmount || 0);
-      const annualRate = Math.max(1, interestRate || 1);
+      const annualRate = Math.max(0.1, interestRate || 0.1);
       const r = annualRate / 12 / 100;
       const n = Math.max(1, tenureYears * 12);
 
       const emi = (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
       const totalPay = emi * n;
-      const totalInt = totalPay - p;
+      const totalInt = Math.max(0, totalPay - p);
 
-      const pPercent = Math.round((p / totalPay) * 100);
+      const pPercent = Math.max(1, Math.min(99, Math.round((p / totalPay) * 100)));
       const iPercent = 100 - pPercent;
 
-      // Generate Year-wise Amortization
+      // Year-wise Amortization
       const schedule = [];
       let balance = p;
       for (let y = 1; y <= tenureYears; y++) {
@@ -65,6 +65,7 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
     setLoanAmount(5000000);
     setInterestRate(8.5);
     setTenureYears(20);
+    setShowAmortization(false);
   };
 
   const formatINR = (val: number) => {
@@ -76,113 +77,87 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
   };
 
   return (
-    <section className="w-full bg-[#F4F1EA] py-16 px-4 lg:px-8 border-b border-[#E5DFD3]" id="emi-calculator">
+    <section className="w-full bg-[#FBF7EE] py-16 px-4 lg:px-8 border-b border-[#E8E2D5]" id="emi-calculator">
       <div className="max-w-7xl mx-auto space-y-10">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="inline-block text-xs font-extrabold uppercase tracking-widest text-[#5D6D5F] bg-[#EBF0EC] px-3.5 py-1 rounded-full border border-[#5D6D5F]/30">
-            Financial Planning Tool
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#2D332E]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFFDF8] border border-[#D5A33A]/30 text-[#D5A33A] text-xs font-bold uppercase tracking-wider">
+            <Calculator className="w-3.5 h-3.5 text-[#D5A33A]" />
+            <span>Interactive Financial Tool</span>
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#173B5E]">
             Interactive Loan EMI Calculator
           </h2>
-          <p className="text-sm sm:text-base text-[#68716A] leading-relaxed">
-            Estimate your monthly loan installments, total interest outgo, and complete year-wise repayment schedule with precise mathematical accuracy.
+          <p className="text-sm sm:text-base text-[#56697A] leading-relaxed">
+            Estimate your monthly installments, total interest outgo, and complete year-wise repayment schedule with precise mathematical accuracy.
           </p>
         </div>
 
-        {/* Calculator Main Box */}
-        <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 lg:p-10 border border-[#E5DFD3] shadow-sm grid lg:grid-cols-12 gap-8 lg:gap-12">
+        {/* Main Box */}
+        <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 lg:p-10 border border-[#E8E2D5] shadow-sm grid lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Controls Column (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Loan Amount Input */}
-            <div className="space-y-2">
+            {/* Loan Amount Slider */}
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#2D332E] uppercase tracking-wider">
-                  Loan Amount (₹)
+                <label className="text-xs font-bold uppercase tracking-wider text-[#56697A]">
+                  Loan Amount
                 </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#68716A]">₹</span>
-                  <input
-                    type="number"
-                    value={loanAmount}
-                    onChange={(e) => setLoanAmount(Number(e.target.value))}
-                    min={100000}
-                    max={200000000}
-                    step={50000}
-                    className="w-44 pl-7 pr-3 py-1.5 text-right font-extrabold text-sm text-[#2D332E] bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C68B59]"
-                  />
-                </div>
+                <span className="text-lg font-black text-[#173B5E]">
+                  {formatINR(loanAmount)}
+                </span>
               </div>
               <input
                 type="range"
-                min={500000}
-                max={50000000}
-                step={100000}
+                min={100000}
+                max={100000000} // up to 10 Cr
+                step={50000}
                 value={loanAmount}
                 onChange={(e) => setLoanAmount(Number(e.target.value))}
-                className="w-full h-2 bg-[#E5DFD3] rounded-lg appearance-none cursor-pointer accent-[#C68B59]"
+                className="w-full h-2 bg-[#E8E2D5] rounded-lg appearance-none cursor-pointer accent-[#D5A33A]"
               />
-              <div className="flex justify-between text-[11px] text-[#8C968E] font-medium">
-                <span>₹5 Lakh</span>
-                <span>₹2.5 Cr</span>
-                <span>₹5 Cr+</span>
+              <div className="flex justify-between text-[11px] text-[#7E90A0]">
+                <span>₹1 Lakh</span>
+                <span>₹50 Lakh</span>
+                <span>₹10 Crore</span>
               </div>
             </div>
 
-            {/* Interest Rate Input */}
-            <div className="space-y-2">
+            {/* Interest Rate Slider */}
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#2D332E] uppercase tracking-wider">
-                  Interest Rate (% p.a.)
+                <label className="text-xs font-bold uppercase tracking-wider text-[#56697A]">
+                  Annual Interest Rate (% p.a.)
                 </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={interestRate}
-                    onChange={(e) => setInterestRate(Number(e.target.value))}
-                    min={5}
-                    max={24}
-                    step={0.05}
-                    className="w-28 px-3 py-1.5 text-right font-extrabold text-sm text-[#2D332E] bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C68B59]"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#68716A] pointer-events-none">%</span>
-                </div>
+                <span className="text-lg font-black text-[#173B5E]">
+                  {interestRate.toFixed(2)}%
+                </span>
               </div>
               <input
                 type="range"
-                min={7.0}
-                max={18.0}
+                min={6.5}
+                max={24}
                 step={0.1}
                 value={interestRate}
                 onChange={(e) => setInterestRate(Number(e.target.value))}
-                className="w-full h-2 bg-[#E5DFD3] rounded-lg appearance-none cursor-pointer accent-[#C68B59]"
+                className="w-full h-2 bg-[#E8E2D5] rounded-lg appearance-none cursor-pointer accent-[#D5A33A]"
               />
-              <div className="flex justify-between text-[11px] text-[#8C968E] font-medium">
-                <span>7.20% (Home Loan)</span>
-                <span>8.50% (LAP)</span>
-                <span>14.0% (Business)</span>
+              <div className="flex justify-between text-[11px] text-[#7E90A0]">
+                <span>6.5% (Home Loans)</span>
+                <span>12%</span>
+                <span>24% (Commercial/Unsecured)</span>
               </div>
             </div>
 
-            {/* Loan Tenure Input */}
-            <div className="space-y-2">
+            {/* Tenure Slider */}
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#2D332E] uppercase tracking-wider">
-                  Loan Tenure (Years)
+                <label className="text-xs font-bold uppercase tracking-wider text-[#56697A]">
+                  Loan Tenure
                 </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={tenureYears}
-                    onChange={(e) => setTenureYears(Number(e.target.value))}
-                    min={1}
-                    max={30}
-                    step={1}
-                    className="w-20 px-3 py-1.5 text-center font-extrabold text-sm text-[#2D332E] bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C68B59]"
-                  />
-                  <span className="text-xs font-semibold text-[#68716A]">Years ({tenureYears * 12} Mos)</span>
-                </div>
+                <span className="text-lg font-black text-[#173B5E]">
+                  {tenureYears} Years ({tenureYears * 12} Months)
+                </span>
               </div>
               <input
                 type="range"
@@ -191,95 +166,124 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
                 step={1}
                 value={tenureYears}
                 onChange={(e) => setTenureYears(Number(e.target.value))}
-                className="w-full h-2 bg-[#E5DFD3] rounded-lg appearance-none cursor-pointer accent-[#C68B59]"
+                className="w-full h-2 bg-[#E8E2D5] rounded-lg appearance-none cursor-pointer accent-[#D5A33A]"
               />
-              <div className="flex justify-between text-[11px] text-[#8C968E] font-medium">
+              <div className="flex justify-between text-[11px] text-[#7E90A0]">
                 <span>1 Year</span>
                 <span>15 Years</span>
                 <span>30 Years</span>
               </div>
             </div>
 
-            {/* Reset Button */}
-            <div className="pt-2 flex items-center justify-between">
+            {/* Reset & Quick Presets */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E2D5]">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-[#56697A]">Quick Presets:</span>
+                <button
+                  onClick={() => {
+                    setLoanAmount(3000000);
+                    setInterestRate(7.2);
+                    setTenureYears(20);
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                >
+                  Home 30L
+                </button>
+                <button
+                  onClick={() => {
+                    setLoanAmount(7500000);
+                    setInterestRate(8.5);
+                    setTenureYears(15);
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                >
+                  LAP 75L
+                </button>
+                <button
+                  onClick={() => {
+                    setLoanAmount(2500000);
+                    setInterestRate(14);
+                    setTenureYears(5);
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                >
+                  MSME 25L
+                </button>
+              </div>
+
               <button
                 onClick={handleReset}
-                className="text-xs font-semibold text-[#68716A] hover:text-[#2D332E] flex items-center gap-1.5 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-bold text-[#7E90A0] hover:text-[#173B5E] transition-colors"
+                title="Reset to default calculator values"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset to Default</span>
+                <span>Reset Values</span>
               </button>
-
-              <span className="text-[11px] text-[#8C968E] italic">
-                Mathematical Amortization Method
-              </span>
             </div>
           </div>
 
-          {/* Results Column (5 cols) */}
-          <div className="lg:col-span-5 bg-[#F4F1EA] rounded-2xl p-6 border border-[#E5DFD3] flex flex-col justify-between space-y-6">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#68716A] block mb-1">
-                Calculated Monthly Payment
+          {/* Results & Visual Chart Column (5 cols) */}
+          <div className="lg:col-span-5 bg-[#FBF7EE] rounded-2xl p-6 border border-[#E8E2D5] flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#56697A] block">
+                Calculated Repayment Summary
               </span>
-              <div className="text-3xl sm:text-4xl font-extrabold text-[#2D332E]">
-                {formatINR(monthlyEMI)}
-                <span className="text-xs font-semibold text-[#68716A] ml-1">/ month</span>
+
+              {/* Monthly EMI Big Display */}
+              <div className="bg-[#FFFDF8] rounded-2xl p-5 border border-[#E8E2D5] space-y-1">
+                <span className="text-xs font-semibold text-[#56697A]">Estimated Monthly EMI:</span>
+                <div className="text-2xl sm:text-3xl font-black text-[#173B5E]">
+                  {formatINR(monthlyEMI)}
+                </div>
+                <span className="text-[11px] text-[#2BAE9B] font-semibold block">
+                  Subject to lender credit review & sanctioned terms
+                </span>
+              </div>
+
+              {/* Total Interest & Total Payment */}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#E8E2D5]">
+                  <span className="text-[#56697A] block">Total Interest Outgo</span>
+                  <span className="text-sm font-extrabold text-[#D5A33A] block mt-0.5">
+                    {formatINR(totalInterest)}
+                  </span>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#E8E2D5]">
+                  <span className="text-[#56697A] block">Total Repayment</span>
+                  <span className="text-sm font-extrabold text-[#173B5E] block mt-0.5">
+                    {formatINR(totalPayment)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Visual Breakdown Bar */}
+              <div className="space-y-2 pt-2">
+                <div className="flex justify-between text-xs font-bold text-[#173B5E]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#173B5E]" />
+                    Principal: {principalPercent}%
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#D5A33A]" />
+                    Interest: {interestPercent}%
+                  </span>
+                </div>
+
+                <div className="h-3 w-full bg-[#D5A33A] rounded-full overflow-hidden flex shadow-inner">
+                  <div
+                    style={{ width: `${principalPercent}%` }}
+                    className="h-full bg-[#173B5E] transition-all duration-300"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Breakdown Bars */}
+            {/* Action CTA */}
             <div className="space-y-3 pt-2">
-              <div className="flex justify-between text-xs font-bold text-[#2D332E]">
-                <span>Principal Amount</span>
-                <span>{formatINR(loanAmount)}</span>
-              </div>
-
-              <div className="flex justify-between text-xs font-bold text-[#C68B59]">
-                <span>Total Interest Payable</span>
-                <span>{formatINR(totalInterest)}</span>
-              </div>
-
-              <div className="pt-2 border-t border-[#E5DFD3] flex justify-between text-sm font-extrabold text-[#2D332E]">
-                <span>Total Payable (P + I)</span>
-                <span>{formatINR(totalPayment)}</span>
-              </div>
-
-              {/* Visual Proportion Bar */}
-              <div className="w-full h-3 rounded-full bg-[#E5DFD3] overflow-hidden flex mt-2">
-                <div
-                  style={{ width: `${principalPercent}%` }}
-                  className="bg-[#5D6D5F] h-full"
-                  title={`Principal: ${principalPercent}%`}
-                />
-                <div
-                  style={{ width: `${interestPercent}%` }}
-                  className="bg-[#C68B59] h-full"
-                  title={`Interest: ${interestPercent}%`}
-                />
-              </div>
-
-              <div className="flex justify-between text-[10px] text-[#68716A] font-bold">
-                <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#5D6D5F]"></span>
-                  Principal ({principalPercent}%)
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#C68B59]"></span>
-                  Interest ({interestPercent}%)
-                </span>
-              </div>
-            </div>
-
-            {/* CTAs */}
-            <div className="space-y-2 pt-2">
               <button
-                onClick={() => {
-                  const el = document.getElementById('apply-card');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  else if (onNavigateToApply) onNavigateToApply();
-                }}
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[#C68B59] hover:bg-[#AA7142] transition-all flex items-center justify-center gap-2 shadow-xs"
+                onClick={() => onNavigateToApply && onNavigateToApply()}
+                className="w-full py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#D5A33A] hover:bg-[#B88827] transition-all flex items-center justify-center gap-2 shadow-xs active:scale-98"
+                id="emi-calc-apply-now"
               >
                 <span>Apply for this Loan Amount</span>
                 <ArrowRight className="w-4 h-4" />
@@ -287,43 +291,45 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
 
               <button
                 onClick={() => setShowAmortization(!showAmortization)}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-[#2D332E] bg-[#FDFCF8] border border-[#E5DFD3] hover:bg-[#F4F1EA] transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2 text-xs font-bold text-[#173B5E] hover:text-[#D5A33A] flex items-center justify-center gap-1 transition-colors"
               >
-                <span>{showAmortization ? 'Hide Year-wise Schedule' : 'View Year-wise Schedule'}</span>
-                {showAmortization ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                <span>{showAmortization ? 'Hide' : 'View'} Year-wise Repayment Schedule</span>
+                {showAmortization ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Amortization Table Accordion */}
+        {/* Amortization Table Toggle */}
         {showAmortization && (
-          <div className="bg-[#FDFCF8] rounded-2xl p-6 border border-[#E5DFD3] shadow-xs overflow-x-auto animate-in fade-in duration-200">
-            <h3 className="text-base font-extrabold text-[#2D332E] mb-4">
-              Year-wise Amortization Breakdown ({tenureYears} Years)
-            </h3>
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F4F1EA] border-b border-[#E5DFD3] text-[#2D332E] font-bold">
-                  <th className="py-2.5 px-3">Year</th>
-                  <th className="py-2.5 px-3">Principal (₹)</th>
-                  <th className="py-2.5 px-3">Interest (₹)</th>
-                  <th className="py-2.5 px-3">Total Payment (₹)</th>
-                  <th className="py-2.5 px-3">Ending Balance (₹)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5DFD3] text-[#68716A]">
-                {amortizationSchedule.map((row) => (
-                  <tr key={row.year} className="hover:bg-[#F4F1EA]/50">
-                    <td className="py-2 px-3 font-bold text-[#2D332E]">Year {row.year}</td>
-                    <td className="py-2 px-3">{formatINR(row.principalPaid)}</td>
-                    <td className="py-2 px-3 text-[#C68B59] font-semibold">{formatINR(row.interestPaid)}</td>
-                    <td className="py-2 px-3 font-bold text-[#2D332E]">{formatINR(row.totalPaid)}</td>
-                    <td className="py-2 px-3">{formatINR(row.remainingBalance)}</td>
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] space-y-4 animate-in fade-in duration-200">
+            <h4 className="font-extrabold text-base text-[#173B5E]">
+              Year-wise Principal vs. Interest Breakdown
+            </h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left text-[#56697A]">
+                <thead className="text-[11px] font-bold text-[#173B5E] uppercase bg-[#FBF7EE] border-b border-[#E8E2D5]">
+                  <tr>
+                    <th className="py-2.5 px-4">Year</th>
+                    <th className="py-2.5 px-4">Principal Paid (₹)</th>
+                    <th className="py-2.5 px-4">Interest Paid (₹)</th>
+                    <th className="py-2.5 px-4">Total Paid (₹)</th>
+                    <th className="py-2.5 px-4">Ending Balance (₹)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E8E2D5]">
+                  {amortizationSchedule.map((row) => (
+                    <tr key={row.year} className="hover:bg-[#FBF7EE]/60 transition-colors">
+                      <td className="py-2.5 px-4 font-bold text-[#173B5E]">Year {row.year}</td>
+                      <td className="py-2.5 px-4">{formatINR(row.principalPaid)}</td>
+                      <td className="py-2.5 px-4">{formatINR(row.interestPaid)}</td>
+                      <td className="py-2.5 px-4 font-semibold text-[#173B5E]">{formatINR(row.totalPaid)}</td>
+                      <td className="py-2.5 px-4 font-medium text-[#7E90A0]">{formatINR(row.remainingBalance)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

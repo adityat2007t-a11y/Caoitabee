@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Building,
   CheckCircle2,
+  MessageCircle,
 } from 'lucide-react';
 import { BRAND_CONFIG, LOAN_PRODUCTS } from '../config';
 import { Logo } from './Logo';
@@ -23,169 +24,259 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   };
 
   return (
-    <footer className="w-full bg-[#F4F1EA] text-[#2D332E] border-t border-[#E5DFD3] pt-14 pb-8 px-4 lg:px-8">
+    <footer className="w-full bg-[#173B5E] text-[#FFFDF8] border-t border-[#0F263D] pt-16 pb-8 px-4 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-12">
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
-          {/* Col 1: Brand & Office (4 cols) */}
-          <div className="lg:col-span-4 space-y-4">
-            <button onClick={() => handleNav('/')} className="text-left focus:outline-none">
+        {/* Top Company Brand & Positioning Row */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-10 border-b border-[#244C73]">
+          <div className="space-y-2">
+            <button onClick={() => handleNav('/')} className="text-left focus:outline-none cursor-pointer">
               <Logo size="md" />
             </button>
-
-            <p className="text-xs text-[#68716A] leading-relaxed max-w-sm pt-2">
-              <strong>{BRAND_CONFIG.name}</strong> provides Pan-India Loan Assistance across {BRAND_CONFIG.metrics.partnerNetwork} partner banks and NBFCs for MSMEs, self-employed professionals, and individuals.
+            <p className="text-xs text-[#FAF3DE]/80 max-w-md pt-1">
+              <strong>{BRAND_CONFIG.name}</strong> • Over ₹1,000 Cr+ in cumulative loan disbursements and 5,000+ happy customers assisted across 35+ partner banks, housing finance corporations, and NBFCs.
             </p>
-
-            <div className="pt-2 space-y-2 text-xs text-[#2D332E]">
-              <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#C68B59] flex-shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold block">Registered Office:</span>
-                  <a
-                    href={BRAND_CONFIG.office.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#68716A] hover:text-[#2D332E] hover:underline leading-relaxed block mt-0.5"
-                  >
-                    {BRAND_CONFIG.office.address}
-                  </a>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 pt-1">
-                <Phone className="w-4 h-4 text-[#C68B59] flex-shrink-0" />
-                <a
-                  href={`tel:${BRAND_CONFIG.contact.phoneRaw}`}
-                  className="font-bold hover:text-[#C68B59] transition-colors"
-                >
-                  {BRAND_CONFIG.contact.phone}
-                </a>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-[#C68B59] flex-shrink-0" />
-                <a
-                  href={BRAND_CONFIG.contact.mailto}
-                  className="text-[#68716A] hover:text-[#2D332E] transition-colors"
-                >
-                  {BRAND_CONFIG.contact.email}
-                </a>
-              </div>
-            </div>
-
-            {/* Social Link - Instagram ONLY */}
-            <div className="pt-3">
-              <span className="text-[11px] font-bold text-[#68716A] uppercase tracking-wider block mb-2">
-                Connect With Us
-              </span>
-              <a
-                href={BRAND_CONFIG.social.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FDFCF8] border border-[#E5DFD3] hover:border-[#C68B59] text-xs font-bold text-[#2D332E] hover:text-[#C68B59] transition-all shadow-2xs"
-                id="footer-instagram"
-              >
-                <Instagram className="w-4 h-4 text-[#C68B59]" />
-                <span>Follow on Instagram</span>
-              </a>
-            </div>
           </div>
 
-          {/* Col 2: Services (Working Capital First) (3 cols) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#C68B59]">
-              Loan Solutions (17)
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+            <a
+              href={`tel:${BRAND_CONFIG.contact.phoneRaw}`}
+              className="px-4 py-2 rounded-xl bg-[#244C73] hover:bg-[#D5A33A] hover:text-[#173B5E] transition-all flex items-center gap-2"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>{BRAND_CONFIG.contact.phone}</span>
+            </a>
+            <a
+              href={BRAND_CONFIG.contact.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-[#2BAE9B] hover:bg-[#1E8274] text-[#FFFDF8] transition-all flex items-center gap-2"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp: +91 8010886625</span>
+            </a>
+            <a
+              href={BRAND_CONFIG.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-[#244C73] hover:text-[#D5A33A] transition-all flex items-center gap-2"
+            >
+              <Instagram className="w-3.5 h-3.5 text-[#D5A33A]" />
+              <span>@capitabee.fin</span>
+            </a>
+          </div>
+        </div>
+
+        {/* 7 Footer Columns (Requirement 18) */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-8 text-xs">
+          {/* Col 1: Loan Solutions */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Loan Solutions
             </h4>
-            <ul className="space-y-1.5 text-xs text-[#68716A]">
-              {LOAN_PRODUCTS.slice(0, 9).map((p) => (
-                <li key={p.id}>
-                  <button
-                    onClick={() => handleNav(`/services/${p.slug}`)}
-                    className="hover:text-[#2D332E] hover:underline transition-colors text-left"
-                  >
-                    {p.name}
-                  </button>
-                </li>
-              ))}
+            <ul className="space-y-2 text-[#FAF3DE]/80">
               <li>
-                <button
-                  onClick={() => handleNav('/services')}
-                  className="font-bold text-[#2D332E] hover:text-[#C68B59] flex items-center gap-1 pt-1"
-                >
-                  <span>View All 17 Products</span>
-                  <ArrowRight className="w-3 h-3" />
+                <button onClick={() => handleNav('/services')} className="hover:text-[#FFFDF8] text-left">
+                  All 17 Products
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/working-capital')} className="hover:text-[#FFFDF8] text-left">
+                  Working Capital
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/home-loan')} className="hover:text-[#FFFDF8] text-left">
+                  Home Loan
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/loan-against-property')} className="hover:text-[#FFFDF8] text-left">
+                  Loan Against Property
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/unsecured-business-loan')} className="hover:text-[#FFFDF8] text-left">
+                  Business Loan
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Col 3: Resources & Journey (2 cols) */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#C68B59]">
-              Resources
+          {/* Col 2: Business & Working Capital */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Business & WC
             </h4>
-            <ul className="space-y-2 text-xs text-[#68716A]">
+            <ul className="space-y-2 text-[#FAF3DE]/80">
               <li>
-                <button onClick={() => handleNav('/resources/documents')} className="hover:text-[#2D332E] text-left">
+                <button onClick={() => handleNav('/services/overdraft-cash-credit')} className="hover:text-[#FFFDF8] text-left">
+                  OD / CC Facilities
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/invoice-bill-discounting')} className="hover:text-[#FFFDF8] text-left">
+                  Bill Discounting
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/machinery-equipment-loan')} className="hover:text-[#FFFDF8] text-left">
+                  Machinery Loan
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/inventory-stock-funding')} className="hover:text-[#FFFDF8] text-left">
+                  Inventory Funding
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 3: Home & Property */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Home & Property
+            </h4>
+            <ul className="space-y-2 text-[#FAF3DE]/80">
+              <li>
+                <button onClick={() => handleNav('/services/home-loan')} className="hover:text-[#FFFDF8] text-left">
+                  Home Purchase
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/balance-transfer-topup')} className="hover:text-[#FFFDF8] text-left">
+                  Balance Transfer
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/construction-finance')} className="hover:text-[#FFFDF8] text-left">
+                  Construction Loan
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/emi-calculator')} className="hover:text-[#FFFDF8] text-left">
+                  EMI Calculator
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: Commercial Finance */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Commercial
+            </h4>
+            <ul className="space-y-2 text-[#FAF3DE]/80">
+              <li>
+                <button onClick={() => handleNav('/services/commercial-property-purchase')} className="hover:text-[#FFFDF8] text-left">
+                  Commercial Purchase
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/industrial-property-purchase')} className="hover:text-[#FFFDF8] text-left">
+                  Industrial Property
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/services/warehouse-financing')} className="hover:text-[#FFFDF8] text-left">
+                  Warehouse Finance
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/partners')} className="hover:text-[#FFFDF8] text-left">
+                  35+ Lending Partners
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 5: Customer Support */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Support
+            </h4>
+            <ul className="space-y-2 text-[#FAF3DE]/80">
+              <li>
+                <button onClick={() => handleNav('/resources/documents')} className="hover:text-[#FFFDF8] text-left">
                   Document Checklist
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('/emi-calculator')} className="hover:text-[#2D332E] text-left">
-                  EMI Calculator
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/about')} className="hover:text-[#2D332E] text-left">
+                <button onClick={() => handleNav('/about')} className="hover:text-[#FFFDF8] text-left">
                   12-Stage Journey
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('/partners')} className="hover:text-[#2D332E] text-left">
-                  {BRAND_CONFIG.metrics.partnerNetwork} Partner Network
+                <button onClick={() => handleNav('/reviews')} className="hover:text-[#FFFDF8] text-left">
+                  Customer Experiences
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('/reviews')} className="hover:text-[#2D332E] text-left">
-                  Customer Reviews
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/reviews/write')} className="hover:text-[#2D332E] text-left">
+                <button onClick={() => handleNav('/reviews/write')} className="hover:text-[#FFFDF8] text-left">
                   Write a Review
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/login')} className="hover:text-[#2D332E] text-left font-semibold text-[#2D332E]">
-                  Customer Login
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Positioning & Assistance (3 cols) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-[#C68B59]">
-              National Assistance
+          {/* Col 6: Customer Portal */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Customer Portal
             </h4>
-            <p className="text-xs text-[#68716A] leading-relaxed">
-              We provide loan structuring and multi-bank appraisal services across all Indian states and union territories.
-            </p>
-            <div className="p-3 bg-[#FDFCF8] rounded-xl border border-[#E5DFD3] space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#2D332E]">
-                <ShieldCheck className="w-4 h-4 text-[#5D6D5F]" />
-                <span>Pan-India Loan Assistance</span>
+            <ul className="space-y-2 text-[#FAF3DE]/80">
+              <li>
+                <button onClick={() => handleNav('/login')} className="hover:text-[#D5A33A] text-left font-bold text-[#FFFDF8]">
+                  Customer Login
+                </button>
+              </li>
+              <li>
+                <span className="text-[#FAF3DE]/60 block text-[10px]">
+                  Requires Customer ID + Password issued by Capitabee Loan Desk
+                </span>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/login')} className="hover:text-[#FFFDF8] text-left">
+                  Track Application
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('/login')} className="hover:text-[#FFFDF8] text-left">
+                  Upload Documents
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 7: Contact Us */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-widest text-[#D5A33A]">
+              Contact Us
+            </h4>
+            <div className="space-y-2 text-[#FAF3DE]/80">
+              <div className="flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#D5A33A] flex-shrink-0 mt-0.5" />
+                <span className="leading-tight text-[11px]">
+                  101, Ganesh Tower, Dada Patil Wadi, Thane (W), Maharashtra - 400602
+                </span>
               </div>
-              <p className="text-[11px] text-[#68716A] leading-tight">
-                Doorstep document pickup, advocate title clearance & banker coordination.
-              </p>
+              <div className="flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#D5A33A] flex-shrink-0" />
+                <a href={`tel:${BRAND_CONFIG.contact.phoneRaw}`} className="hover:text-[#D5A33A]">
+                  +91 8010886625
+                </a>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#D5A33A] flex-shrink-0" />
+                <a href={BRAND_CONFIG.contact.mailto} className="hover:text-[#D5A33A] truncate">
+                  info.capitabee@gmail.com
+                </a>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Financial Legal Disclaimer */}
-        <div className="pt-6 border-t border-[#E5DFD3] text-[11px] text-[#8C968E] leading-relaxed space-y-2">
+        {/* Legal Disclaimer */}
+        <div className="pt-6 border-t border-[#244C73] text-[11px] text-[#FAF3DE]/70 leading-relaxed space-y-2">
           <p>
             <strong>Financial Disclaimer:</strong> {BRAND_CONFIG.financialDisclaimer}
           </p>
@@ -194,26 +285,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        {/* Bottom Bar with Legal Links */}
-        <div className="pt-4 border-t border-[#E5DFD3] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#68716A]">
+        {/* Bottom Bar: Copyright & Legal Policy Links */}
+        <div className="pt-4 border-t border-[#244C73] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#FAF3DE]/70">
           <div>
             © {new Date().getFullYear()} <strong>{BRAND_CONFIG.name}</strong>. All rights reserved.
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-[11px]">
-            <button onClick={() => handleNav('/privacy-policy')} className="hover:text-[#2D332E]">
+            <button onClick={() => handleNav('/privacy-policy')} className="hover:text-[#FFFDF8]">
               Privacy Policy
             </button>
             <span>•</span>
-            <button onClick={() => handleNav('/terms')} className="hover:text-[#2D332E]">
+            <button onClick={() => handleNav('/terms')} className="hover:text-[#FFFDF8]">
               Terms & Conditions
             </button>
             <span>•</span>
-            <button onClick={() => handleNav('/disclaimer')} className="hover:text-[#2D332E]">
+            <button onClick={() => handleNav('/disclaimer')} className="hover:text-[#FFFDF8]">
               Disclaimer
             </button>
             <span>•</span>
-            <button onClick={() => handleNav('/cookie-policy')} className="hover:text-[#2D332E]">
+            <button onClick={() => handleNav('/cookie-policy')} className="hover:text-[#FFFDF8]">
               Cookie Policy
             </button>
           </div>

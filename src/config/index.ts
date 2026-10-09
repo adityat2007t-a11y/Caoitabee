@@ -27,6 +27,14 @@ export const BRAND_CONFIG = {
     instagram: 'https://www.instagram.com/capitabee.fin?igsi=MTAzMm92aTIwdHRtcw==',
   },
   metrics: {
+    disbursedAmount: '₹1,000 Cr+',
+    disbursedAmountNumeric: 1000,
+    disbursedAmountLabel: '₹1,000 Cr+ Disbursed',
+    disbursedAmountDetail: 'Cumulative Loan Facilitation',
+    happyCustomersCount: '5,000+',
+    happyCustomersNumeric: 5000,
+    happyCustomersLabel: '5,000+ Happy Customers',
+    happyCustomersDetail: 'Pan-India Borrowers & Businesses',
     get partnerNetwork(): string {
       return `${PARTNER_NETWORK.length}+`;
     },

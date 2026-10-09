@@ -2,47 +2,44 @@
 
 @layer base {
   :root {
-    --sage: #5D6D5F;
-    --sage-dark: #48564A;
-    --sage-light: #EBF0EC;
-    --clay: #C68B59;
-    --clay-dark: #AA7142;
-    --clay-light: #F9EFE6;
-    --cream: #FDFCF8;
-    --sand: #F4F1EA;
-    --sand-dark: #E8E3D8;
-    --ink: #2D332E;
-    --ink-muted: #68716A;
-    --ink-light: #8C968E;
-    --border-color: #E5DFD3;
-    --border-light: #ECE7DC;
+    /* Capitabee Master Brand Palette */
+    --cream: #FFFDF8;
+    --cream-warm: #FBF7EE;
+    --navy-primary: #173B5E;
+    --navy-dark: #0F263D;
+    --navy-light: #244C73;
+    --gold-primary: #D5A33A;
+    --gold-dark: #B88827;
+    --gold-light: #FAF3DE;
+    --teal-primary: #2BAE9B;
+    --teal-dark: #1E8274;
+    --teal-light: #E8F8F5;
 
-    /* Backward compatibility mapping to Natural Tones */
-    --bg-primary: #F4F1EA;
-    --bg-section: #FDFCF8;
+    --ink: #173B5E;
+    --ink-muted: #56697A;
+    --ink-light: #7E90A0;
+    --border-color: #E8E2D5;
+    --border-light: #F0ECE2;
+
+    /* Semantic Compatibility Tokens */
+    --bg-primary: #FBF7EE;
+    --bg-section: #FFFDF8;
     --color-white: #FFFFFF;
-    --navy-primary: #5D6D5F;
-    --navy-secondary: #48564A;
-    --gold-primary: #C68B59;
-    --gold-deep: #AA7142;
-    --gold-light: #F9EFE6;
-    --teal-primary: #5D6D5F;
-    --teal-light: #EBF0EC;
-    --text-primary: #2D332E;
-    --text-secondary: #68716A;
-    --text-muted: #8C968E;
+    --text-primary: #173B5E;
+    --text-secondary: #56697A;
+    --text-muted: #7E90A0;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background-color: #F4F1EA;
-    color: #2D332E;
+    background-color: #FBF7EE;
+    color: #173B5E;
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    color: #2D332E;
+    color: #173B5E;
     font-weight: 700;
   }
 }
@@ -54,16 +51,37 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F4F1EA;
+  background: #FBF7EE;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C68B59;
+  background: #D5A33A;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #AA7142;
+  background: #B88827;
+}
+
+/* Infinite Duplicate-Track Ticker */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 45s linear infinite;
+  will-change: transform;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -72,5 +90,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .ticker-track {
+    animation: none !important;
+    overflow-x: auto;
   }
 }

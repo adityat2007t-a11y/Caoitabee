@@ -1,119 +1,136 @@
 import React from 'react';
 import {
-  Globe2,
-  ShieldCheck,
-  Layers,
-  CheckCircle2,
-  FileCheck2,
-  Headphones,
   Building2,
-  Smartphone,
+  SlidersHorizontal,
+  FileCheck,
+  Globe2,
+  SearchCheck,
+  UserCheck,
   ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
-import { BRAND_CONFIG } from '../config';
 
 interface WhyCapitabeeProps {
   onNavigateToApply?: () => void;
 }
 
-export const WhyCapitabeeSection: React.FC<WhyCapitabeeProps> = ({ onNavigateToApply }) => {
-  const pillars = [
-    {
-      icon: Globe2,
-      title: 'Pan-India Loan Assistance',
-      description: 'Lending assistance across major metropolitan hubs, industrial belts, and Tier-2/3 cities throughout India.',
-      tag: 'National Reach',
-    },
-    {
-      icon: ShieldCheck,
-      title: `${BRAND_CONFIG.metrics.partnerNetwork} Leading Bank & NBFC Partners`,
-      description: 'Wide network of public, private, and housing finance institutions ensuring competitive rates and flexible terms.',
-      tag: 'Multi-Lender Network',
-    },
-    {
-      icon: Layers,
-      title: 'Multiple Loan Solutions',
-      description: '17 specialized products covering Working Capital, Home Loan, LAP, Commercial Real Estate, and Gold Loans.',
-      tag: 'Comprehensive Products',
-    },
-    {
-      icon: CheckCircle2,
-      title: 'Transparent 12-Stage Journey',
-      description: 'Structured step-by-step processing from initial inquiry to final disbursement with zero hidden steps.',
-      tag: 'Clear Timeline',
-    },
-    {
-      icon: FileCheck2,
-      title: 'Documentation Assistance',
-      description: 'End-to-end guidance with KYC, income proofs, property chain documents, and legal/technical diligence.',
-      tag: 'Doorstep Coordination',
-    },
-    {
-      icon: Headphones,
-      title: 'Dedicated Loan Support',
-      description: 'Assigned loan associates to assist your application, clarify queries, and liaise with bank credit officers.',
-      tag: 'Personal Advisory',
-    },
-    {
-      icon: Building2,
-      title: 'Business & Property Funding',
-      description: 'High-ticket specialized credit for MSME expansion, commercial shops, industrial plots, and warehouses.',
-      tag: 'MSME & Commercial',
-    },
-    {
-      icon: Smartphone,
-      title: 'Digital Application Tracking',
-      description: 'Real-time stage updates, document upload requests, and status notifications for registered applicants.',
-      tag: 'Secure & Structured',
-    },
-  ];
+const WHY_CARDS = [
+  {
+    number: '01',
+    title: 'Multiple Lending Partners',
+    copy: 'Explore financing options across a wide network of banks and lending institutions.',
+    icon: Building2,
+    tag: 'Institutional Reach',
+  },
+  {
+    number: '02',
+    title: 'Tailored Loan Assistance',
+    copy: 'Solutions aligned with your financial requirement and profile.',
+    icon: SlidersHorizontal,
+    tag: 'Custom Structuring',
+  },
+  {
+    number: '03',
+    title: 'End-to-End Support',
+    copy: 'Assistance from application and documentation through lender processing.',
+    icon: FileCheck,
+    tag: 'Frictionless Flow',
+  },
+  {
+    number: '04',
+    title: 'Pan-India Assistance',
+    copy: 'Loan assistance available across India, subject to lender serviceability.',
+    icon: Globe2,
+    tag: 'National Coverage',
+  },
+  {
+    number: '05',
+    title: 'Transparent Process',
+    copy: 'Clear communication around documentation, process and lender requirements.',
+    icon: SearchCheck,
+    tag: 'Zero Surprises',
+  },
+  {
+    number: '06',
+    title: 'Dedicated Assistance',
+    copy: 'Get guidance throughout your loan journey.',
+    icon: UserCheck,
+    tag: 'Personal Advisory',
+  },
+];
 
+export const WhyCapitabeeSection: React.FC<WhyCapitabeeProps> = ({ onNavigateToApply }) => {
   return (
-    <section className="w-full bg-[#FDFCF8] py-16 px-4 lg:px-8 border-b border-[#E5DFD3]" id="why-capitabee">
-      <div className="max-w-7xl mx-auto space-y-10">
-        {/* Header */}
+    <section className="w-full bg-[#FFFDF8] py-16 px-4 lg:px-8 border-b border-[#E8E2D5]" id="why-capitabee">
+      <div className="max-w-7xl mx-auto space-y-12">
+        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="inline-block text-xs font-extrabold uppercase tracking-widest text-[#C68B59] bg-[#F4F1EA] px-3.5 py-1 rounded-full border border-[#C68B59]/30">
-            Our Key Advantages
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#2D332E]">
-            Why Choose Capitabee Financial Services?
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FBF7EE] border border-[#D5A33A]/30 text-[#D5A33A] text-xs font-bold uppercase tracking-wider">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#D5A33A]" />
+            <span>Borrower Advantages</span>
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#173B5E]">
+            Why Choose Capitabee?
           </h2>
-          <p className="text-sm sm:text-base text-[#68716A] leading-relaxed">
-            We simplify complex loan underwriting by connecting borrowers with the right lending institutions, structuring the documentation, and accelerating disbursement.
+          <p className="text-sm sm:text-base text-[#56697A] leading-relaxed">
+            Backed by over ₹1,000 Cr+ in cumulative loan disbursements and 5,000+ satisfied borrowers across India, we bridge the gap between borrowers and financial institutions by combining deep underwriting insights, multi-lender access, and dedicated file coordination.
           </p>
         </div>
 
-        {/* Pillars Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {pillars.map((pillar, idx) => {
-            const Icon = pillar.icon;
+        {/* 6 Advantage Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {WHY_CARDS.map((card) => {
+            const Icon = card.icon;
             return (
               <div
-                key={pillar.title}
-                className="bg-[#F4F1EA]/60 rounded-2xl p-6 border border-[#E5DFD3] hover:border-[#C68B59] hover:bg-[#F4F1EA] hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4"
+                key={card.number}
+                className="bg-[#FBF7EE] rounded-3xl p-6 sm:p-7 border border-[#E8E2D5] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-[#D5A33A]/60 hover:ring-2 hover:ring-[#D5A33A]/20 flex flex-col justify-between space-y-5 group relative"
               >
-                <div className="space-y-3">
+                <div className="space-y-4">
+                  {/* Top Bar with Number & Icon */}
                   <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-xl bg-[#FDFCF8] border border-[#E5DFD3] flex items-center justify-center text-[#2D332E]">
-                      <Icon className="w-6 h-6 text-[#C68B59]" />
+                    <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] border border-[#E8E2D5] flex items-center justify-center text-[#173B5E] group-hover:text-[#D5A33A] group-hover:border-[#D5A33A]/50 transition-all duration-300 shadow-2xs">
+                      <Icon className="w-6 h-6 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5" />
                     </div>
-                    <span className="text-[10px] font-bold text-[#5D6D5F] bg-[#EBF0EC] px-2 py-0.5 rounded border border-[#5D6D5F]/30">
-                      {pillar.tag}
+                    <span className="text-xs font-black text-[#7E90A0] tracking-widest font-mono">
+                      {card.number}
                     </span>
                   </div>
 
-                  <h3 className="text-base font-extrabold text-[#2D332E] leading-snug">
-                    {pillar.title}
-                  </h3>
+                  {/* Title & Copy */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2BAE9B] bg-[#E8F8F5] px-2 py-0.5 rounded-md border border-[#2BAE9B]/30 inline-block">
+                      {card.tag}
+                    </span>
+                    <h3 className="text-lg font-extrabold text-[#173B5E] group-hover:text-[#D5A33A] transition-colors leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#56697A] leading-relaxed">
+                      {card.copy}
+                    </p>
+                  </div>
+                </div>
 
-                  <p className="text-xs text-[#68716A] leading-relaxed">
-                    {pillar.description}
-                  </p>
+                <div className="pt-3 border-t border-[#E8E2D5]/80 flex items-center text-xs font-semibold text-[#173B5E] group-hover:text-[#D5A33A] transition-colors">
+                  <span>Learn more</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1 transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
             );
           })}
+        </div>
+
+        {/* Action Prompt */}
+        <div className="text-center pt-2">
+          <p className="text-xs text-[#56697A]">
+            Have questions about your borrowing profile?{' '}
+            <button
+              onClick={onNavigateToApply}
+              className="font-bold text-[#173B5E] hover:text-[#D5A33A] underline transition-colors cursor-pointer"
+            >
+              Connect with our loan officers for a file appraisal
+            </button>
+          </p>
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { FloatingReviewNotification } from './components/FloatingReviewNotification';
 import { ApplyModal } from './components/ApplyModal';
 import { AIAdvisorModal } from './components/AIAdvisorModal';
 import { ReviewModal } from './components/ReviewModal';
@@ -206,6 +207,9 @@ export function App() {
 
       {/* 4. FLOATING WHATSAPP BUTTON */}
       <FloatingWhatsApp />
+
+      {/* FLOATING VERIFIED REVIEW NOTIFICATION */}
+      <FloatingReviewNotification />
 
       {/* 5. MODALS */}
       <ApplyModal
