@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { LOAN_PRODUCTS, BRAND_CONFIG } from '../config';
+import { BRAND_CONFIG, findProductBySlug } from '../config';
 
 interface SEOHeadProps {
   currentPath: string;
@@ -36,7 +36,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
       canonical = 'https://capitabee.com/services';
     } else if (currentPath.startsWith('/services/')) {
       const slug = currentPath.replace('/services/', '').toLowerCase();
-      const product = LOAN_PRODUCTS.find((p) => p.slug.toLowerCase() === slug);
+      const product = findProductBySlug(slug);
       if (product) {
         title = `${product.name} Assistance in India | ${BRAND_CONFIG.shortName}`;
         description = product.description.length > 155

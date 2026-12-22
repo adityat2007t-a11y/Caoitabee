@@ -135,6 +135,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'End-to-end documentation coordination',
     ],
     iconName: 'Coins',
+    imageSource: 'ai-generated',
+    imageAlt: 'Indian business owner reviewing cash flow statements in a sunlit Mumbai office',
+    imagePromptDirection: 'Indian business owner reviewing cash flow in a premium office.',
   },
   {
     id: 'home-loan',
@@ -182,6 +185,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'Customized repayment options (Step-up / Step-down)',
     ],
     iconName: 'Home',
+    imageSource: 'ai-generated',
+    imageAlt: 'Modern luxury Indian residential house illuminated at golden hour',
+    imagePromptDirection: 'Beautiful modern Indian residential house.',
   },
   {
     id: 'lap',
@@ -215,6 +221,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'Flexible end-use for business or personal objectives',
     ],
     iconName: 'Building2',
+    imageSource: 'ai-generated',
+    imageAlt: 'Contemporary mixed-use residential and commercial property tower in India',
+    imagePromptDirection: 'Premium commercial or residential property.',
   },
   {
     id: 'business-loan',
@@ -253,6 +262,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'Flexible tenure from 12 to 60 months',
     ],
     iconName: 'Briefcase',
+    imageSource: 'ai-generated',
+    imageAlt: 'Indian entrepreneur collaborating with her team in a growing modern enterprise office',
+    imagePromptDirection: 'Indian entrepreneur in a modern growing business.',
   },
   {
     id: 'commercial-purchase',
@@ -285,6 +297,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'Applicable for office expansions and new retail hubs',
     ],
     iconName: 'Landmark',
+    imageSource: 'ai-generated',
+    imageAlt: 'Modern Class-A commercial office building complex in an Indian business district',
+    imagePromptDirection: 'Modern commercial office building.',
   },
   {
     id: 'industrial-purchase',
@@ -322,6 +337,9 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
       'Seamless multi-stage disbursement assistance',
     ],
     iconName: 'Factory',
+    imageSource: 'ai-generated',
+    imageAlt: 'Modern Indian manufacturing facility with automated CNC machinery and engineers',
+    imagePromptDirection: 'Modern manufacturing facility and industrial machinery.',
   },
   {
     id: 'warehouse-purchase',
@@ -594,6 +612,268 @@ export const LOAN_PRODUCTS: LoanProduct[] = [
     iconName: 'ShieldCheck',
   },
 ];
+
+// Dedicated Working Capital Facility Products (individual cards, routes, & admin-replaceable image slots)
+export const WORKING_CAPITAL_FACILITIES: LoanProduct[] = [
+  {
+    id: 'cash-credit',
+    slug: 'cash-credit',
+    name: 'Cash Credit (CC)',
+    category: 'MSME',
+    startingRate: '8% p.a.',
+    maxTenure: 'Annual Renewal',
+    tagline: 'Revolving working capital limit aligned to stock and book debts.',
+    description:
+      'A revolving short-term credit facility enabling manufacturers, traders, and MSMEs to draw funds against hypothecated inventory and receivables, paying interest strictly on the daily utilized balance.',
+    keyHighlights: [
+      'Starting from 8% p.a. (lender & profile dependent)',
+      'Drawing power linked to stock and debtor statements',
+      'Pay interest only on the amount actually utilized',
+      'Seamless annual limit renewal and enhancement support',
+    ],
+    eligibility: [
+      'Operational business vintage of 2+ years with active GST filings',
+      'Consistent current account turnover and healthy banking conduct',
+      'Proprietorships, Partnerships, LLPs, and Pvt Ltd Companies',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Last 3 years Audited Financials & CMA Data',
+        'Last 12 months Operative Bank Statements & GST 3B returns',
+        'Latest Stock & Sundry Debtors / Creditors statements',
+        'Collateral property documents (if secured)',
+      ],
+      common: ['PAN, Aadhaar & KYC of Promoters', 'Entity Registration (GST, Udyam, COI)'],
+    },
+    benefits: [
+      'Lower interest outflow via daily reducing utilization',
+      'Smooth funding for recurring raw material cycles',
+      'Supports multi-bank consortium or takeover enhancements',
+    ],
+    iconName: 'Coins',
+    imageSource: 'editorial-vector',
+    imageAlt: 'Cash Credit revolving working capital illustration',
+    imagePromptDirection: 'Business owner reviewing business credit and working capital.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+  {
+    id: 'overdraft',
+    slug: 'overdraft',
+    name: 'Overdraft (OD)',
+    category: 'MSME',
+    startingRate: '8% p.a.',
+    maxTenure: 'Flexible / Annual Review',
+    tagline: 'On-demand liquidity cushion directly linked to your business account.',
+    description:
+      'Flexible overdraft limits structured against residential/commercial property, fixed deposits, or verified business cash flows—helping businesses bridge short-term payables and seasonal gaps without taking a full term loan.',
+    keyHighlights: [
+      'Starting from 8% p.a. depending on collateral & profile',
+      'Instant withdrawal and repayment flexibility anytime',
+      'Secured Property OD, FD-backed OD, and Dropline OD options',
+      'Zero interest on unutilized credit limit',
+    ],
+    eligibility: [
+      'Salaried professionals, self-employed experts, or established businesses',
+      'Clear marketable property title for secured OD limits',
+      'Healthy repayment track record and stable cash inflows',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Last 2–3 years ITR & Audited Financial Statements',
+        'Last 12 months Bank Statements & GST Returns',
+        'Existing sanction letters and loan track sheets',
+      ],
+      common: ['KYC of Applicants / Directors', 'Collateral Title Deeds (for secured OD)'],
+    },
+    benefits: [
+      'Preserve cash reserves while keeping funds instantly accessible',
+      'Deposit surplus inflows anytime to reduce interest cost',
+      'Dropline OD options combine long tenure with overdraft ease',
+    ],
+    iconName: 'TrendingUp',
+    imageSource: 'editorial-vector',
+    imageAlt: 'Overdraft business liquidity facility illustration',
+    imagePromptDirection: 'Professional entrepreneur reviewing available business funds.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+  {
+    id: 'bill-discounting',
+    slug: 'bill-discounting',
+    name: 'Bill Discounting',
+    category: 'MSME',
+    startingRate: '8% p.a.',
+    maxTenure: '30 – 180 Days (Usance)',
+    tagline: 'Convert B2B trade invoices into immediate working capital.',
+    description:
+      'Unlock cash locked inside approved customer invoices and trade bills before maturity. Both Sales Bill Discounting and Purchase Bill Discounting help accelerate your cash conversion cycle.',
+    keyHighlights: [
+      'Rapid liquidity against verified B2B GST invoices',
+      'Supports both LC-backed and open-account trade bills',
+      'Reduces dependence on long receivable cycles',
+      'Structured limits aligned to marquee corporate buyers',
+    ],
+    eligibility: [
+      'Suppliers/manufacturers billing established corporate or institutional buyers',
+      'Valid e-invoices, delivery challans, and transport receipts',
+      'Minimum 2 years business continuity with regular GST compliance',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Approved GST Sales Invoices, PO copies & Delivery Proofs',
+        'Last 2–3 years Financials & 12 months Bank Statements',
+        'Ageing Receivables Ledger & top buyer list',
+      ],
+      common: ['Company KYC, GST Registration & Udyam Certificate'],
+    },
+    benefits: [
+      'Faster cash inflow without increasing long-term debt',
+      'Extend competitive credit terms to grow B2B orders',
+      'Interest applied strictly for the discounting tenor',
+    ],
+    iconName: 'FileText',
+    imageSource: 'editorial-vector',
+    imageAlt: 'B2B Bill Discounting and invoice finance illustration',
+    imagePromptDirection: 'Business-to-business invoices and professional financial transaction environment.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+  {
+    id: 'pcfc',
+    slug: 'pcfc',
+    name: 'PCFC (Export Credit)',
+    category: 'MSME',
+    startingRate: '8% p.a.',
+    maxTenure: 'Up to 180 – 360 Days',
+    tagline: 'Pre- & post-shipment export finance for Indian global trade.',
+    description:
+      'Packing Credit in Foreign Currency (PCFC) and post-shipment export credit structured for Indian exporters fulfilling confirmed overseas purchase orders and export Letters of Credit.',
+    keyHighlights: [
+      'Pre-shipment finance for procurement, production & packing',
+      'Post-shipment credit against export bills and LCs',
+      'Available in INR or major foreign currencies per lender policy',
+      'Coordination with AD Category-I banking desks',
+    ],
+    eligibility: [
+      'Indian exporters holding valid Importer-Exporter Code (IEC)',
+      'Confirmed export orders or irrevocable overseas Letters of Credit',
+      'Track record of timely realization of export proceeds',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Valid IEC Certificate & Export Promotion Council membership',
+        'Confirmed Export Orders / Export LCs & Shipping Bills',
+        'Last 3 years Audited Financials & 12 months Bank Statements',
+        'Forex exposure & buyer country details',
+      ],
+      common: ['Promoter KYC, GST & Entity Incorporation Proof'],
+    },
+    benefits: [
+      'Fund raw material and shipping costs ahead of buyer settlement',
+      'Natural currency hedge for USD/EUR denominated receivables',
+      'Competitive export-linked interest structures across partner banks',
+    ],
+    iconName: 'Globe2',
+    imageSource: 'editorial-vector',
+    imageAlt: 'PCFC export credit and international shipping containers illustration',
+    imagePromptDirection: 'International trade, shipping containers and Indian export business.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+  {
+    id: 'bank-guarantee',
+    slug: 'bank-guarantee',
+    name: 'Bank Guarantee (BG)',
+    category: 'Commercial',
+    startingRate: 'Commission per lender policy',
+    maxTenure: 'Contract / Claim Period',
+    tagline: 'Non-fund-based performance and financial guarantees for contracts.',
+    description:
+      'Performance Bank Guarantees (PBG), Financial Guarantees, Advance Payment Guarantees, and Bid Bonds structured for infrastructure contractors, EPC firms, and government/corporate tenders.',
+    keyHighlights: [
+      'Bid Bond, Performance, Advance Payment & Retention BGs',
+      'Structured against cash margin, FD, or property collateral',
+      'Accepted by government bodies, PSUs, and corporate principals',
+      'End-to-end documentation and format vetting coordination',
+    ],
+    eligibility: [
+      'EPC contractors, suppliers, and engineering firms executing tenders',
+      'Satisfactory financial net worth and past contract execution record',
+      'Compliant tax, GST, and banking credit track record',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Tender Copy / Work Order / LOI & Draft BG Format',
+        'Last 3 years Audited Financials & CMA Data',
+        'Current order book & completed project credentials',
+      ],
+      common: ['Entity KYC, Directors PAN/Aadhaar & Collateral Papers'],
+    },
+    benefits: [
+      'Win high-value tenders without locking full project cash',
+      'Strengthens counterparty confidence during execution',
+      'Can be combined with CC/OD and LC limits under one facility',
+    ],
+    iconName: 'ShieldCheck',
+    imageSource: 'editorial-vector',
+    imageAlt: 'Bank Guarantee corporate contract and transaction illustration',
+    imagePromptDirection: 'Professional corporate contract and business transaction environment.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+  {
+    id: 'channel-financing',
+    slug: 'channel-financing',
+    name: 'Channel Financing',
+    category: 'MSME',
+    startingRate: '8% p.a.',
+    maxTenure: '30 – 120 Days (Revolving)',
+    tagline: 'Supply-chain liquidity linking anchors, distributors, and dealers.',
+    description:
+      'Structured dealer and vendor financing programmes connecting large anchor corporates with their authorized distributors, wholesalers, and tier-1 suppliers for uninterrupted inventory movement.',
+    keyHighlights: [
+      'Covers both Dealer Finance and Vendor / Supplier Finance',
+      'Direct anchor-to-dealer invoice settlement workflows',
+      'Typically minimal or collateral-light structures for eligible dealers',
+      'Helps maximize early-payment cash discounts',
+    ],
+    eligibility: [
+      'Authorized distributors, dealers, or vendors of approved anchor brands',
+      'Minimum 1–2 years trading relationship with the anchor corporate',
+      'Regular GST compliance and healthy purchase ledger history',
+    ],
+    typicalDocuments: {
+      selfEmployed: [
+        'Authorized Dealership / Vendor Agreement & Anchor Ledger',
+        'Last 2 years ITR, Audited Financials & 12 months GST returns',
+        'Last 12 months Operative Bank Statements',
+      ],
+      common: ['KYC of Proprietors / Partners / Directors & Entity Proof'],
+    },
+    benefits: [
+      'Keep stock flowing during peak seasonal demand',
+      'Capture supplier cash discounts and improve trade margins',
+      'Rapid digital invoice rollover on revolving terms',
+    ],
+    iconName: 'Network',
+    imageSource: 'editorial-vector',
+    imageAlt: 'Channel Financing distributor and retailer supply chain network illustration',
+    imagePromptDirection: 'Distributor, supplier and retailer business network.',
+    isFacility: true,
+    parentSlug: 'working-capital',
+  },
+];
+
+export const ALL_CATALOG_PRODUCTS: LoanProduct[] = [
+  ...LOAN_PRODUCTS,
+  ...WORKING_CAPITAL_FACILITIES,
+];
+
+export function findProductBySlug(slug: string): LoanProduct | undefined {
+  const clean = slug.toLowerCase();
+  return ALL_CATALOG_PRODUCTS.find((p) => p.slug.toLowerCase() === clean);
+}
 
 // Complete Partner & Lending Network (Single Source of Truth)
 export const PARTNER_NETWORK: PartnerEntity[] = [

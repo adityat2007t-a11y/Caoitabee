@@ -7,6 +7,8 @@ import dotenv from 'dotenv';
 import { PARTNER_COUNT_LABEL } from './src/config';
 import {
   getSupabaseServer,
+  getSupabaseAdmin,
+  getAuthenticatedAdmin,
   customerLogin,
   getAuthenticatedCustomer,
   getCustomerDashboard,
@@ -72,6 +74,116 @@ app.get('/api/config', (req, res) => {
       transparentJourney: '12-Stage',
       homeLoanStartingRate: '7.20%',
     },
+  });
+});
+
+// Product Image Overrides (Admin-manageable; public read-only)
+const runtimeProductImageOverrides: Record<
+  string,
+  { imageUrl: string; altText?: string; updatedAt: string }
+> = {};
+
+app.get('/api/products/images', async (_req, res) => {
+  const merged: Record<string, { imageUrl: string; altText?: string; updatedAt?: string }> = {
+    ...runtimeProductImageOverrides,
+  };
+
+  const supabase = getSupabaseServer();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('product_images')
+        .select('product_id, image_url, alt_text, updated_at');
+
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          if (row?.product_id && row?.image_url) {
+            merged[row.product_id] = {
+              imageUrl: row.image_url,
+              altText: row.alt_text || undefined,
+              updatedAt: row.updated_at || undefined,
+            };
+          }
+        }
+      }
+    } catch {
+      // Table may not be provisioned yet; serve runtime overrides cleanly
+    }
+  }
+
+  res.json({ success: true, images: merged });
+});
+
+app.put('/api/products/images/:productId', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  const admin = await getAuthenticatedAdmin(token);
+  if (!admin) {
+    return res.status(403).json({
+      success: false,
+      error: 'Authorized administrator access required to manage product images.',
+    });
+  }
+
+  const productId = String(req.params.productId || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(productId) || productId.length > 64) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid product identifier.',
+    });
+  }
+
+  const imageUrl = String(req.body?.imageUrl || '').trim();
+  const altText = String(req.body?.altText || '').trim().slice(0, 240);
+
+  if (imageUrl && !/^(https?:\/\/|\/)/i.test(imageUrl)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Image URL must start with https://, http://, or /.',
+    });
+  }
+
+  const now = new Date().toISOString();
+
+  // Persist to Supabase if table exists
+  const dbClient = getSupabaseAdmin() || getSupabaseServer();
+  if (dbClient) {
+    try {
+      if (!imageUrl) {
+        await dbClient.from('product_images').delete().eq('product_id', productId);
+      } else {
+        await dbClient.from('product_images').upsert(
+          {
+            product_id: productId,
+            image_url: imageUrl,
+            alt_text: altText || null,
+            updated_at: now,
+            updated_by: admin.user.id,
+          },
+          { onConflict: 'product_id' }
+        );
+      }
+    } catch {
+      // Non-blocking fallback when optional table has not been migrated
+    }
+  }
+
+  if (!imageUrl) {
+    delete runtimeProductImageOverrides[productId];
+  } else {
+    runtimeProductImageOverrides[productId] = {
+      imageUrl,
+      altText: altText || undefined,
+      updatedAt: now,
+    };
+  }
+
+  return res.json({
+    success: true,
+    productId,
+    imageUrl: imageUrl || null,
+    updatedAt: now,
   });
 });
 

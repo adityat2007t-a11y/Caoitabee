@@ -17,6 +17,13 @@ export interface LoanProduct {
   };
   benefits: string[];
   iconName: string;
+  /** Default relative/public or admin-overridable image URL (kept string-safe for server imports) */
+  imageUrl?: string;
+  imageAlt?: string;
+  imageSource?: 'ai-generated' | 'editorial-vector' | 'admin-override';
+  imagePromptDirection?: string;
+  isFacility?: boolean;
+  parentSlug?: string;
 }
 
 export interface PartnerEntity {
