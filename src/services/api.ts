@@ -27,6 +27,7 @@ export const api = {
     state?: string;
     preferredContactMethod?: string;
     associateName?: string;
+    notes?: string;
   }): Promise<ApiResponse<LoanApplication>> {
     const cleanPhone = payload.mobileNumber.trim();
     const cleanName = payload.fullName.trim();
@@ -38,6 +39,7 @@ export const api = {
     const cleanState = payload.state?.trim() || 'Maharashtra';
     const cleanContactMethod = payload.preferredContactMethod || 'Phone Call';
     const cleanAssocName = payload.associateName?.trim() || null;
+    const cleanNotes = payload.notes?.trim() || 'Submitted via Capitabee public website';
 
     if (!cleanName || !cleanPhone) {
       return {
@@ -61,7 +63,7 @@ export const api = {
           p_preferred_contact_method: cleanContactMethod,
           p_associate_name: cleanAssocName,
           p_associate_id: null,
-          p_notes: 'Submitted via Capitabee public website intake modal',
+          p_notes: cleanNotes,
         });
 
         if (rpcError) {

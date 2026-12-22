@@ -170,17 +170,65 @@ class AuthService {
   }
 
   /**
+   * Send Email OTP via Supabase Auth (free tier email verification; no SMS/WhatsApp OTP).
+   */
+  async sendEmailOtp(email: string): Promise<{ success: boolean; error?: string }> {
+    return supabaseService.sendEmailOtp(email);
+  }
+
+  /**
+   * Verify 6-digit Email OTP and persist session.
+   */
+  async verifyEmailOtp(email: string, code: string): Promise<AuthResponse & { needsLinking?: boolean }> {
+    const res = await supabaseService.verifyEmailOtp(email, code);
+    if (res.success && res.customer) {
+      this.token = res.token || 'supabase-authenticated';
+      this.currentUser = res.customer;
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(STORAGE_KEYS.TOKEN, this.token);
+        sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(res.customer));
+        if (res.customer.applicationId) {
+          sessionStorage.setItem(STORAGE_KEYS.SELECTED_APP, res.customer.applicationId);
+        }
+      }
+      return {
+        success: true,
+        token: this.token,
+        customer: res.customer,
+        needsLinking: res.needsLinking,
+      };
+    }
+    return {
+      success: false,
+      error: res.error || 'Invalid or expired verification code.',
+    };
+  }
+
+  /**
+   * Sign in with Google OAuth via Supabase Auth.
+   */
+  async signInWithGoogle(): Promise<{ success: boolean; error?: string }> {
+    return supabaseService.signInWithGoogle();
+  }
+
+  /**
    * Refreshes the session using the Bearer token or Supabase Auth.
    */
   async refreshSession(): Promise<AuthResponse | null> {
     if (supabase) {
       const session = await supabaseService.getSession();
       if (session?.user) {
-        const userRes = await supabaseService.buildCustomerUserFromSession(session.user, session.access_token);
+        const userRes = await supabaseService.buildCustomerUserFromSession(
+          session.user,
+          session.access_token,
+          undefined,
+          true
+        );
         if (userRes.customer) {
           this.currentUser = userRes.customer;
           this.token = session.access_token;
           if (typeof window !== 'undefined') {
+            sessionStorage.setItem(STORAGE_KEYS.TOKEN, this.token);
             sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(userRes.customer));
           }
           return {

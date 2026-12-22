@@ -3,28 +3,37 @@ import { LoanProduct, PartnerEntity, LoanStage } from '../types';
 export const BRAND_CONFIG = {
   name: 'CAPITABEE FINANCIAL SERVICES',
   shortName: 'Capitabee Financial Services',
-  tagline: 'Pan-India Loan Assistance & Financing Solutions',
+  websiteUrl: 'https://capitabee.com',
+  tagline: 'Pan-India Financial Services & Loan Facilitation',
   positioning: 'Pan-India Loan Assistance',
-  subPositioning: 'Loan Solutions Across India',
-  heroMainHeadingFirst: 'Smart Financial Solutions.',
-  heroMainHeadingSecond: 'Faster Loan Processing.',
+  subPositioning: 'Connecting Borrowers & Businesses with Banks and NBFCs',
+  companyDisclosure:
+    'CAPITABEE FINANCIAL SERVICES is a financial services and loan facilitation company connecting customers, businesses, and financial institutions. We are not a bank or direct lender.',
+  heroMainHeadingFirst: 'Financial Solutions That',
+  heroMainHeadingSecond: 'Move Your Business Forward.',
   heroSubheading:
-    'Flexible loan solutions for individuals, professionals and businesses with end-to-end documentation assistance, transparent processing and Pan-India loan assistance.',
+    'Discover smarter financing solutions for your business, property and personal financial requirements with CAPITABEE FINANCIAL SERVICES.',
   office: {
-    address: '101, Ganesh Tower, Dada Patil Wadi, Thane (W), Maharashtra - 400602',
-    line1: '101, Ganesh Tower, Dada Patil Wadi',
-    line2: 'Thane (W), Maharashtra - 400602',
-    mapsUrl: 'https://maps.google.com/?q=101+Ganesh+Tower+Dada+Patil+Wadi+Thane+West+Maharashtra+400602',
+    address:
+      'Office No. 101, Ganesh Tower, Dada Patil Wadi, Shivaji Nagar, Naupada, Thane West, Thane, Maharashtra 400602.',
+    line1: 'Office No. 101, Ganesh Tower, Dada Patil Wadi, Shivaji Nagar',
+    line2: 'Naupada, Thane West, Thane, Maharashtra 400602',
+    mapsUrl:
+      'https://maps.google.com/?q=Office+No+101+Ganesh+Tower+Dada+Patil+Wadi+Shivaji+Nagar+Naupada+Thane+West+Maharashtra+400602',
   },
   contact: {
     phone: '+91 8010886625',
     phoneRaw: '+918010886625',
-    whatsappUrl: 'https://wa.me/918010886625',
+    whatsappUrl: 'https://wa.me/918010886625?text=' + encodeURIComponent('Hello CAPITABEE FINANCIAL SERVICES, I would like to enquire about loan assistance.'),
+    whatsappWorkingCapital: 'https://wa.me/918010886625?text=' + encodeURIComponent('Hello CAPITABEE FINANCIAL SERVICES, I would like to enquire about Working Capital Finance (OD/CC/Bill Discounting).'),
+    whatsappHomeLoan: 'https://wa.me/918010886625?text=' + encodeURIComponent('Hello CAPITABEE FINANCIAL SERVICES, I would like to enquire about a Home Loan.'),
+    whatsappBusinessLoan: 'https://wa.me/918010886625?text=' + encodeURIComponent('Hello CAPITABEE FINANCIAL SERVICES, I would like to enquire about a Business Loan.'),
     email: 'info.capitabee@gmail.com',
     mailto: 'mailto:info.capitabee@gmail.com',
   },
   social: {
     instagram: 'https://www.instagram.com/capitabee.fin?igsi=MTAzMm92aTIwdHRtcw==',
+    instagramHandle: '@capitabee.fin',
   },
   metrics: {
     disbursedAmount: '₹1,000 Cr+',
@@ -43,45 +52,28 @@ export const BRAND_CONFIG = {
     homeLoanStartingRate: '7.20%',
   },
   rateDisclaimer:
-    'Rates shown are indicative starting rates and are subject to lender eligibility, applicant profile, credit assessment, property valuation and applicable lender terms.',
+    'All interest rates shown are indicative starting rates provided for informational purposes and are subject to the respective lender’s product terms, borrower eligibility, credit profile, property valuation, applicable fees, and final approval.',
   financialDisclaimer:
-    'Loan approval, interest rate, tenure, processing fees and other terms are subject to the respective lender’s eligibility criteria, credit assessment, documentation and applicable policies.',
+    'CAPITABEE FINANCIAL SERVICES acts solely as a financial services and loan facilitation company and not as a bank or direct lender. Loan approval, interest rate, tenure, processing fees, and sanction terms are subject to the respective lender’s eligibility criteria, credit assessment, documentation, and applicable policies.',
 };
 
 export const COLOR_TOKENS = {
-  // Natural Tones Core Palette
-  sage: '#5D6D5F',
-  sageDark: '#48564A',
-  sageLight: '#EBF0EC',
-  clay: '#C68B59',
-  clayDark: '#AA7142',
-  clayLight: '#F9EFE6',
-  cream: '#FDFCF8',
-  sand: '#F4F1EA',
-  sandDark: '#E8E3D8',
-  ink: '#2D332E',
-  inkMuted: '#68716A',
-  inkLight: '#8C968E',
-  border: '#E5DFD3',
-  borderLight: '#ECE7DC',
-
-  // Backward compatibility tokens mapped to Natural Tones
-  bgPrimary: '#F4F1EA',
-  bgSection: '#FDFCF8',
-  white: '#FFFFFF',
-  navyPrimary: '#5D6D5F',
-  navySecondary: '#48564A',
-  goldPrimary: '#C68B59',
-  goldDeep: '#AA7142',
-  goldLight: '#F9EFE6',
-  tealPrimary: '#5D6D5F',
-  tealLight: '#EBF0EC',
-  textPrimary: '#2D332E',
-  textSecondary: '#68716A',
-  textMuted: '#8C968E',
-  success: '#5D6D5F',
-  error: '#C65D59',
-  warning: '#C68B59',
+  cream: '#FFFDF8',
+  creamWarm: '#FBF7EE',
+  navy: '#173B5E',
+  navyDark: '#0F263D',
+  navyLight: '#244C73',
+  gold: '#D5A33A',
+  goldDark: '#B88827',
+  goldLight: '#FAF3DE',
+  teal: '#2BAE9B',
+  tealDark: '#1E8274',
+  tealLight: '#E8F8F5',
+  ink: '#173B5E',
+  inkMuted: '#56697A',
+  inkLight: '#7E90A0',
+  border: '#E8E2D5',
+  borderLight: '#F0ECE2',
 };
 
 export const LOAN_RATES = {
@@ -662,7 +654,7 @@ export const TWELVE_STAGE_JOURNEY: { stageNumber: number; name: string; descript
   { stageNumber: 9, name: 'Final Sanction', description: 'Formal sanction letter released specifying final loan amount & rate.' },
   { stageNumber: 10, name: 'OTC (One Time Conditions)', description: 'Signing loan agreement, stamping, and meeting pre-disbursal conditions.' },
   { stageNumber: 11, name: 'Disbursement', description: 'Loan amount transferred directly to builder/seller or customer account.' },
-  { stageNumber: 12, name: 'PDD (Post Disbursement Documents)', description: 'Submission of post-disbursal title deeds, OC, and EMI schedule setup.' },
+  { stageNumber: 12, name: 'POD (Post-Disbursement Documentation)', description: 'Submission of post-disbursement documents, title deeds, OC, and EMI schedule setup.' },
 ];
 
 // FAQ Data

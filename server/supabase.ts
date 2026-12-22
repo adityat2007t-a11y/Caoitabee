@@ -2,12 +2,15 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || 'https://fvpnergqltezjbgbtwtv.supabase.co';
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 let supabaseClient: SupabaseClient<any, 'public', any> | null = null;
+let supabaseAdminClient: SupabaseClient<any, 'public', any> | null = null;
 
 export function getSupabaseServer(): SupabaseClient<any, 'public', any> | null {
-  if (!supabaseClient && SUPABASE_URL && SUPABASE_ANON_KEY) {
-    supabaseClient = createClient<any>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const key = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+  if (!supabaseClient && SUPABASE_URL && key) {
+    supabaseClient = createClient<any>(SUPABASE_URL, key, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
@@ -15,6 +18,65 @@ export function getSupabaseServer(): SupabaseClient<any, 'public', any> | null {
     });
   }
   return supabaseClient;
+}
+
+export function getSupabaseAdmin(): SupabaseClient<any, 'public', any> | null {
+  if (!supabaseAdminClient && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+    supabaseAdminClient = createClient<any>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+  }
+  return supabaseAdminClient;
+}
+
+export async function createSignedDocumentUrlServer(
+  storagePath: string,
+  expiresInSeconds: number = 300
+): Promise<string | null> {
+  const client = getSupabaseAdmin() || getSupabaseServer();
+  if (!client || !storagePath) return null;
+  try {
+    const { data, error } = await client.storage
+      .from('loan-documents')
+      .createSignedUrl(storagePath, expiresInSeconds);
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
+  } catch {
+    return null;
+  }
+}
+
+export async function getAuthenticatedAdmin(token: string) {
+  if (!token) return null;
+  const supabase = getSupabaseServer();
+  if (!supabase) return null;
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+    if (error || !user) return null;
+
+    const metaRole = String(user.app_metadata?.role || user.user_metadata?.role || '').toLowerCase();
+    if (metaRole === 'super_admin' || metaRole === 'admin') {
+      return { user, role: metaRole };
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const profileRole = String(profile?.role || '').toLowerCase();
+    if (profileRole === 'super_admin' || profileRole === 'admin') {
+      return { user, role: profileRole };
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /**

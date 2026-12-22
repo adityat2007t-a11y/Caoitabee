@@ -21,7 +21,10 @@ import { LoginPage } from './pages/LoginPage';
 import { CustomerDashboardPage } from './pages/CustomerDashboardPage';
 import { LegalPage } from './pages/LegalPage';
 import { EMICalculatorSection } from './components/EMICalculatorSection';
+import { TrustProcessSection } from './components/TrustProcessSection';
+import { TwelveStageJourneySection } from './components/TwelveStageJourneySection';
 import { SEOHead } from './components/SEOHead';
+import { supabase } from './config/supabase';
 
 export function App() {
   const [currentPath, setCurrentPath] = useState<string>(
@@ -42,6 +45,26 @@ export function App() {
     };
     window.addEventListener('popstate', handleLocationChange);
     return () => window.removeEventListener('popstate', handleLocationChange);
+  }, []);
+
+  // Safely handle Supabase OAuth redirect callback (?code= or #access_token=)
+  useEffect(() => {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    const isOAuthCallback =
+      hash.includes('access_token=') ||
+      search.includes('code=');
+
+    if (!isOAuthCallback) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session) {
+        window.history.replaceState({}, '', '/dashboard');
+        setCurrentPath('/dashboard');
+      }
+    }).catch(() => {
+      // Non-fatal: LoginPage will handle auth errors
+    });
   }, []);
 
   const navigate = (path: string) => {
@@ -98,13 +121,35 @@ export function App() {
       );
     }
 
+    if (currentPath === '/how-it-works') {
+      return (
+        <div className="w-full bg-[#FFFDF8]">
+          <section className="w-full bg-[#FBF7EE] border-b border-[#E8E2D5] py-14 px-4 lg:px-8">
+            <div className="max-w-4xl mx-auto text-center space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#B88827]">
+                Process &amp; Transparency
+              </p>
+              <h1 className="text-3xl sm:text-5xl font-extrabold text-[#173B5E] tracking-tight">
+                How Capitabee Works
+              </h1>
+              <p className="text-sm sm:text-base text-[#56697A] max-w-2xl mx-auto leading-relaxed">
+                A clear, structured 12-stage journey from your initial requirement check to bank sanction, disbursement, and post-disbursement documentation.
+              </p>
+            </div>
+          </section>
+          <TrustProcessSection onStartApplication={() => handleOpenApply()} />
+          <TwelveStageJourneySection onNavigateToApply={() => handleOpenApply()} onNavigate={navigate} />
+        </div>
+      );
+    }
+
     if (currentPath === '/resources/documents' || currentPath === '/resources') {
       return <DocumentsPage onOpenApplyModal={() => handleOpenApply()} />;
     }
 
     if (currentPath === '/emi-calculator') {
       return (
-        <div className="w-full bg-[#FDFCF8] py-8">
+        <div className="w-full bg-[#FFFDF8] py-8">
           <EMICalculatorSection onNavigateToApply={(l) => handleOpenApply(l)} />
         </div>
       );
@@ -187,7 +232,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FDFCF8] text-[#2D332E] antialiased">
+    <div className="min-h-screen flex flex-col bg-[#FBF7EE] text-[#173B5E] antialiased">
       {/* Dynamic SEO & OpenGraph Management */}
       <SEOHead currentPath={currentPath} />
 

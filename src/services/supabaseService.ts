@@ -24,6 +24,87 @@ export const supabaseService = {
   },
 
   /**
+   * Send free Email OTP via Supabase Auth (no paid SMS/WhatsApp OTP).
+   */
+  async sendEmailOtp(email: string): Promise<{ success: boolean; error?: string }> {
+    if (!supabase) {
+      return { success: false, error: 'Authentication service is not initialized.' };
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: 'Please enter a valid email address.' };
+    }
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          shouldCreateUser: true,
+        },
+      });
+      if (error) return { success: false, error: error.message };
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Unable to send verification code.' };
+    }
+  },
+
+  /**
+   * Verify 6-digit Email OTP code via Supabase Auth.
+   */
+  async verifyEmailOtp(email: string, token: string): Promise<{
+    success: boolean;
+    user?: any;
+    token?: string;
+    customer?: CustomerUser;
+    error?: string;
+    needsLinking?: boolean;
+  }> {
+    if (!supabase) {
+      return { success: false, error: 'Authentication service is not initialized.' };
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanToken = token.trim();
+    if (!cleanEmail || cleanToken.length < 6) {
+      return { success: false, error: 'Please enter the 6-digit verification code sent to your email.' };
+    }
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: 'email',
+      });
+      if (error || !data?.user || !data?.session) {
+        return { success: false, error: error?.message || 'Invalid or expired verification code.' };
+      }
+      return await this.buildCustomerUserFromSession(data.user, data.session.access_token, undefined, true);
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Unable to verify code.' };
+    }
+  },
+
+  /**
+   * Google Sign-In via Supabase Auth OAuth.
+   */
+  async signInWithGoogle(): Promise<{ success: boolean; error?: string }> {
+    if (!supabase) {
+      return { success: false, error: 'Authentication service is not initialized.' };
+    }
+    try {
+      const redirectTo = `${window.location.origin}/login`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+        },
+      });
+      if (error) return { success: false, error: error.message };
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Unable to initiate Google Sign-In.' };
+    }
+  },
+
+  /**
    * Customer Login via Customer ID & Password linked to Supabase Auth.
    * Enforces:
    * 1. Secure lookup of customer by customer_id
@@ -123,43 +204,82 @@ export const supabaseService = {
   /**
    * Build CustomerUser object from Supabase Auth user & public.customers / public.applications
    */
-  async buildCustomerUserFromSession(user: any, token?: string, requestedCustomerId?: string): Promise<{
+  async buildCustomerUserFromSession(
+    user: any,
+    token?: string,
+    requestedCustomerId?: string,
+    allowUnlinkedVerifiedUser: boolean = false
+  ): Promise<{
     success: boolean;
     user?: any;
     token?: string;
     customer?: CustomerUser;
     error?: string;
+    needsLinking?: boolean;
   }> {
     if (!supabase) {
       return { success: false, error: 'Supabase client is not initialized.' };
     }
 
     try {
-      // 1. Query the customers table using auth_user_id
-      let { data: customerRecord, error: custErr } = await supabase
+      // 1. Query the customers table using auth_user_id ONLY (never auto-link by typed email/phone)
+      let { data: customerRecord } = await supabase
         .from('customers')
         .select('*')
         .eq('auth_user_id', user.id)
         .maybeSingle();
 
-      // If requestedCustomerId provided and not matched by user.id directly, verify link
+      // If requestedCustomerId provided (Customer ID + Password login), strictly verify auth_user_id matches
       if (!customerRecord && requestedCustomerId) {
         const { data: byId } = await supabase
           .from('customers')
           .select('*')
           .ilike('customer_id', requestedCustomerId)
           .maybeSingle();
-        if (byId && (byId.auth_user_id === user.id || !byId.auth_user_id)) {
+        if (byId && byId.auth_user_id === user.id) {
           customerRecord = byId;
         }
       }
 
-      // Check portal access enablement and auth_user_id presence
-      if (!customerRecord || !customerRecord.auth_user_id || customerRecord.portal_access_enabled !== true) {
+      // If a customer record exists for this auth user but portal access is explicitly disabled -> block
+      if (customerRecord && (!customerRecord.auth_user_id || customerRecord.portal_access_enabled !== true)) {
         await supabase.auth.signOut();
         return {
           success: false,
           error: 'Customer Portal access is currently inactive. Please contact Capitabee Financial Services.',
+        };
+      }
+
+      // If no customer record linked yet:
+      if (!customerRecord) {
+        if (!allowUnlinkedVerifiedUser) {
+          await supabase.auth.signOut();
+          return {
+            success: false,
+            error: 'Customer Portal access is currently inactive. Please contact Capitabee Financial Services.',
+          };
+        }
+
+        const verifiedCustomer: CustomerUser = {
+          customerId: `VERIFIED-${user.id.slice(0, 8).toUpperCase()}`,
+          fullName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Customer',
+          mobileNumber: user.user_metadata?.mobile_number || '',
+          email: user.email || '',
+          applicationId: '',
+          loanType: 'Loan Assistance',
+          requestedAmount: 0,
+          assignedLoanOfficer: 'Capitabee Advisory Desk',
+          currentStage: 1,
+          applicationStatus: 'Received',
+          createdAt: user.created_at || new Date().toISOString(),
+        };
+
+        return {
+          success: true,
+          user,
+          token: token || 'supabase-authenticated',
+          customer: verifiedCustomer,
+          needsLinking: true,
         };
       }
 
@@ -387,6 +507,7 @@ export const supabaseService = {
         fileName: row.file_name,
         fileSize: row.file_size || undefined,
         fileUrl: row.file_url || undefined,
+        storagePath: row.storage_path || undefined,
         status: (row.status as any) || 'Pending Upload',
         uploadedAt: row.uploaded_at || undefined,
         requestedAt: row.requested_at || undefined,
@@ -401,7 +522,35 @@ export const supabaseService = {
   },
 
   /**
-   * Upload Document: Stores record in public.documents and optionally Supabase Storage
+   * Generate a short-lived signed download URL for a private loan document.
+   */
+  async getSignedDocumentUrl(storagePath: string, expiresInSeconds: number = 300): Promise<{
+    success: boolean;
+    signedUrl?: string;
+    error?: string;
+  }> {
+    if (!supabase) {
+      return { success: false, error: 'Supabase is not initialized.' };
+    }
+    if (!storagePath) {
+      return { success: false, error: 'Document path is missing.' };
+    }
+    try {
+      const { data, error } = await supabase.storage
+        .from('loan-documents')
+        .createSignedUrl(storagePath, expiresInSeconds);
+      if (error || !data?.signedUrl) {
+        return { success: false, error: error?.message || 'Unable to generate secure download link.' };
+      }
+      return { success: true, signedUrl: data.signedUrl };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Unable to generate secure download link.' };
+    }
+  },
+
+  /**
+   * Upload Document: Validates PDF/JPG/PNG (max 10 MB), stores in private 'loan-documents' bucket,
+   * and returns a short-lived signed URL instead of exposing a public URL.
    */
   async uploadDocument(payload: {
     applicationId: string;
@@ -414,27 +563,40 @@ export const supabaseService = {
       return { success: false, error: 'Supabase is not initialized.' };
     }
 
+    const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+    const ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png'];
+    const ext = (payload.file.name.split('.').pop() || '').toLowerCase();
+    const maxBytes = 10 * 1024 * 1024; // 10 MB
+
+    if (!ALLOWED_EXT.includes(ext) || (payload.file.type && !ALLOWED_TYPES.includes(payload.file.type))) {
+      return { success: false, error: 'Only PDF, JPG, and PNG files are allowed.' };
+    }
+    if (payload.file.size > maxBytes) {
+      return { success: false, error: 'File size exceeds the 10 MB limit.' };
+    }
+
     try {
-      const fileExt = payload.file.name.split('.').pop() || 'pdf';
-      const storagePath = `${payload.applicationId}/${Date.now()}_${payload.file.name}`;
-      let publicFileUrl: string | undefined = undefined;
+      const safeFileName = payload.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `${payload.applicationId}/${Date.now()}_${safeFileName}`;
+      let signedDownloadUrl: string | undefined = undefined;
 
-      // Try uploading to Supabase Storage 'loan-documents' bucket if available
-      try {
-        const { data: uploadData, error: uploadErr } = await supabase.storage
+      // Upload to PRIVATE Supabase Storage bucket 'loan-documents'
+      const { data: uploadData, error: uploadErr } = await supabase.storage
+        .from('loan-documents')
+        .upload(storagePath, payload.file, {
+          upsert: false,
+          contentType: payload.file.type || (ext === 'pdf' ? 'application/pdf' : `image/${ext === 'jpg' ? 'jpeg' : ext}`),
+        });
+
+      if (uploadErr) {
+        return { success: false, error: uploadErr.message || 'Secure file upload failed.' };
+      }
+
+      if (uploadData) {
+        const { data: signedData } = await supabase.storage
           .from('loan-documents')
-          .upload(storagePath, payload.file, {
-            upsert: true,
-          });
-
-        if (!uploadErr && uploadData) {
-          const { data: urlData } = supabase.storage
-            .from('loan-documents')
-            .getPublicUrl(storagePath);
-          publicFileUrl = urlData.publicUrl;
-        }
-      } catch (storageErr) {
-        console.warn('Supabase storage upload skipped or failed, proceeding with document metadata:', storageErr);
+          .createSignedUrl(storagePath, 300);
+        signedDownloadUrl = signedData?.signedUrl;
       }
 
       const docId = `doc-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -446,7 +608,7 @@ export const supabaseService = {
         category: payload.category || 'Income',
         file_name: payload.file.name,
         file_size: `${(payload.file.size / (1024 * 1024)).toFixed(2)} MB`,
-        file_url: publicFileUrl || null,
+        file_url: null, // Never store public URL for private documents
         storage_path: storagePath,
         status: 'Uploaded',
         uploaded_at: new Date().toISOString(),
@@ -472,7 +634,7 @@ export const supabaseService = {
           category: (payload.category as any) || 'Income',
           fileName: payload.file.name,
           fileSize: `${(payload.file.size / (1024 * 1024)).toFixed(2)} MB`,
-          fileUrl: publicFileUrl,
+          fileUrl: signedDownloadUrl,
           status: 'Uploaded',
           uploadedAt: new Date().toISOString(),
           isRequested: false,
@@ -480,6 +642,74 @@ export const supabaseService = {
       };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to upload document.' };
+    }
+  },
+
+  /**
+   * Fetch support tickets for the authenticated customer.
+   */
+  async getSupportTickets(customerId?: string, applicationId?: string): Promise<any[]> {
+    if (!supabase) return [];
+    try {
+      let query = supabase
+        .from('support_tickets')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (customerId) {
+        query = query.eq('customer_id', customerId);
+      } else if (applicationId) {
+        query = query.eq('application_id', applicationId);
+      } else {
+        return [];
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return [];
+      return data;
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * Submit a support ticket for the authenticated customer.
+   */
+  async submitSupportTicket(payload: {
+    customerId: string;
+    applicationId?: string;
+    subject: string;
+    message: string;
+    category?: 'General' | 'Documents' | 'Status' | 'Linking' | 'Technical';
+  }): Promise<{ success: boolean; ticket?: any; error?: string }> {
+    if (!supabase) {
+      return { success: false, error: 'Support service is not initialized.' };
+    }
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData?.session?.user?.id || null;
+      const ticket = {
+        id: `TKT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        customer_id: payload.customerId,
+        application_id: payload.applicationId || null,
+        auth_user_id: userId,
+        subject: payload.subject.trim(),
+        message: payload.message.trim(),
+        category: payload.category || 'General',
+        status: 'Open',
+      };
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .insert(ticket)
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      return { success: true, ticket: data || ticket };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to submit support request.' };
     }
   },
 

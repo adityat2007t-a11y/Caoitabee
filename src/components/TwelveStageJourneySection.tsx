@@ -4,24 +4,25 @@ import { TWELVE_STAGE_JOURNEY } from '../config';
 
 interface TwelveStageJourneyProps {
   onNavigateToApply?: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 const STAGES = [
-  { stageNumber: 1, name: 'Inquiry', description: 'Borrower expresses requirements and receives preliminary eligibility guidance.' },
-  { stageNumber: 2, name: 'Application', description: 'Application registered and assigned a unique Application ID (e.g. CAP-2026-XXXXX).' },
-  { stageNumber: 3, name: 'Documentation', description: 'Collection and checklist verification of KYC, financial statements, and property deeds.' },
-  { stageNumber: 4, name: 'Login / Customer Verification', description: 'File formally logged into the lender system with FI and telephone verification.' },
+  { stageNumber: 1, name: 'Inquiry', description: 'Customer expresses requirements and receives preliminary eligibility guidance.' },
+  { stageNumber: 2, name: 'Application', description: 'Application registered and assigned a unique Application ID.' },
+  { stageNumber: 3, name: 'Documentation', description: 'Collection and checklist verification of KYC, financial statements, and property documents.' },
+  { stageNumber: 4, name: 'Login / Customer Verification', description: 'File formally logged into the lender system with FI and verification initiated.' },
   { stageNumber: 5, name: 'Credit Assessment', description: 'Lender underwriter evaluates cash flows, banking patterns, and repayment capacity.' },
   { stageNumber: 6, name: 'In-Principle Sanction', description: 'Approval in principle issued with indicative loan quantum and terms.' },
-  { stageNumber: 7, name: 'Legal Verification', description: 'Bank-empanelled advocate conducts 30-year title search and non-encumbrance vetting.' },
+  { stageNumber: 7, name: 'Legal Verification', description: 'Bank-empanelled advocate conducts title search and non-encumbrance vetting.' },
   { stageNumber: 8, name: 'Technical Valuation', description: 'Physical property inspection and fair market valuation report by empanelled engineers.' },
   { stageNumber: 9, name: 'Final Sanction', description: 'Final credit committee sanction letter issued with definitive terms and rate.' },
-  { stageNumber: 10, name: 'OTC', description: 'Over-the-counter compliance, loan agreement execution, and submission of security cheques.' },
+  { stageNumber: 10, name: 'OTC', description: 'One-Time Conditions compliance, loan agreement execution, and pre-disbursal formalities.' },
   { stageNumber: 11, name: 'Disbursement', description: 'Loan amount disbursed directly to borrower or builder/seller via RTGS/NEFT.' },
-  { stageNumber: 12, name: 'PDD', description: 'Post-disbursement documentation, original title deed custody, and final docket closure.' },
+  { stageNumber: 12, name: 'POD', description: 'Post-Disbursement Documentation, original title deed custody, and final docket closure.' },
 ];
 
-export const TwelveStageJourneySection: React.FC<TwelveStageJourneyProps> = ({ onNavigateToApply }) => {
+export const TwelveStageJourneySection: React.FC<TwelveStageJourneyProps> = ({ onNavigateToApply, onNavigate }) => {
   const [activeStage, setActiveStage] = useState<number>(1);
 
   return (
@@ -156,16 +157,20 @@ export const TwelveStageJourneySection: React.FC<TwelveStageJourneyProps> = ({ o
             Already Applied? Track Real-Time Milestones in Your Customer Portal
           </h4>
           <p className="text-xs sm:text-sm text-[#FAF3DE]/90 max-w-xl mx-auto leading-relaxed">
-            Log in with your associate-issued Customer ID & Password to view active stage progression, upload requested KYC documents, and send messages to your loan desk.
+            Log in with Email OTP, Google Sign-In, or your associate-issued Customer ID &amp; Password to track stage progression, upload documents securely, and message your loan desk.
           </p>
           <div className="pt-2">
-            <a
-              href="/login"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-[#173B5E] bg-[#D5A33A] hover:bg-[#B88827] transition-all shadow-xs"
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigate) onNavigate('/login');
+                else window.location.assign('/login');
+              }}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-[#173B5E] bg-[#D5A33A] hover:bg-[#B88827] transition-all shadow-xs cursor-pointer"
             >
               <span>Go to Customer Portal Login</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </button>
           </div>
         </div>
       </div>

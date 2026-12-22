@@ -8,27 +8,31 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  Sparkles,
   LogOut,
   Send,
   Bell,
   RefreshCw,
   Info,
-  Calendar,
   Layers,
-  ChevronRight,
   MessageSquare,
   History,
   FileCheck,
   AlertTriangle,
   Download,
-  ExternalLink,
   Star,
   Quote,
+  LifeBuoy,
+  Check,
 } from 'lucide-react';
 import { authService } from '../services/auth';
 import { supabaseService } from '../services/supabaseService';
-import { CustomerDashboardData, LoanStage, DocumentRecord, LoanApplication, ApplicationTimelineItem, ReviewRecord } from '../types';
+import {
+  CustomerDashboardData,
+  LoanStage,
+  DocumentRecord,
+  LoanApplication,
+  ReviewRecord,
+} from '../types';
 import { BRAND_CONFIG, TWELVE_STAGE_JOURNEY } from '../config';
 
 interface CustomerDashboardPageProps {
@@ -37,9 +41,18 @@ interface CustomerDashboardPageProps {
   onOpenApplyModal: () => void;
 }
 
+type DashboardTab =
+  | 'stages'
+  | 'timeline'
+  | 'documents'
+  | 'messages'
+  | 'notifications'
+  | 'support'
+  | 'reviews'
+  | 'profile';
+
 export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
   onNavigate,
-  onOpenAIAdvisor,
   onOpenApplyModal,
 }) => {
   const [dashboardData, setDashboardData] = useState<CustomerDashboardData | null>(null);
@@ -49,25 +62,35 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isServiceNotConnected, setIsServiceNotConnected] = useState(false);
-  const [activeTab, setActiveTab] = useState<'stages' | 'timeline' | 'documents' | 'messages' | 'reviews' | 'profile'>('stages');
+  const [activeTab, setActiveTab] = useState<DashboardTab>('stages');
 
-  // Customer Reviews State
+  // Reviews State
   const [myReviews, setMyReviews] = useState<ReviewRecord[]>([]);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewResult, setReviewResult] = useState<{ success?: boolean; message?: string; error?: string } | null>(null);
 
-  // Document Upload State
+  // Document Upload & Signed Download State
   const [uploadDocType, setUploadDocType] = useState('Income Proof (Salary Slip / ITR)');
   const [uploadCategory, setUploadCategory] = useState<'KYC' | 'Income' | 'Property' | 'Business' | 'Financials' | 'Other'>('Income');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState<{ success?: boolean; text: string } | null>(null);
+  const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  // Live Message / Chat State
+  // Chat State
   const [chatInput, setChatInput] = useState('');
   const [isSendingMsg, setIsSendingMsg] = useState(false);
+
+  // Support Centre State
+  const [supportTickets, setSupportTickets] = useState<any[]>([]);
+  const [ticketSubject, setTicketSubject] = useState('');
+  const [ticketCategory, setTicketCategory] = useState<'General' | 'Documents' | 'Status' | 'Linking' | 'Technical'>('General');
+  const [ticketMessage, setTicketMessage] = useState('');
+  const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
+  const [ticketResult, setTicketResult] = useState<{ success?: boolean; text: string } | null>(null);
 
   const fetchCustomerReviews = async (custId?: string, custName?: string) => {
     const targetCustId = custId || dashboardData?.customer.customerId;
@@ -75,6 +98,15 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     if (targetCustId || targetCustName) {
       const reviews = await supabaseService.getCustomerReviews(targetCustId, targetCustName);
       setMyReviews(reviews);
+    }
+  };
+
+  const fetchSupportTickets = async (custId?: string, appId?: string) => {
+    const targetCustId = custId || dashboardData?.customer.customerId;
+    const targetAppId = appId || dashboardData?.application.id;
+    if (targetCustId || targetAppId) {
+      const tickets = await supabaseService.getSupportTickets(targetCustId, targetAppId);
+      setSupportTickets(tickets);
     }
   };
 
@@ -120,19 +152,18 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     }
 
     fetchCustomerReviews(res.data.customer.customerId, res.data.customer.fullName);
+    fetchSupportTickets(res.data.customer.customerId, res.data.application.id);
   };
 
   useEffect(() => {
     fetchDashboard();
   }, []);
 
-  // Realtime Supabase Sync Subscription for Application and Reviews
+  // Realtime Supabase Sync Subscription
   useEffect(() => {
     if (!selectedAppId) return;
 
-    const unsubscribeApp = supabaseService.subscribeToApplication(selectedAppId, (eventType) => {
-      console.log(`[Realtime Sync] Event received: ${eventType} for ${selectedAppId}`);
-      // Silently refresh data to reflect CRM changes instantly
+    const unsubscribeApp = supabaseService.subscribeToApplication(selectedAppId, () => {
       fetchDashboard(selectedAppId, true);
     });
 
@@ -156,6 +187,45 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     onNavigate('/login');
   };
 
+  const handleMarkNotificationRead = async (notificationId: string) => {
+    await supabaseService.markNotificationRead(notificationId);
+    setDashboardData((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        notifications: prev.notifications.map((n) =>
+          n.id === notificationId ? { ...n, read: true } : n
+        ),
+      };
+    });
+  };
+
+  const handleSecureDownload = async (doc: DocumentRecord) => {
+    setDownloadError(null);
+    if (!doc.storagePath) {
+      setDownloadError('Secure file path is not available yet for this record.');
+      return;
+    }
+
+    setDownloadingDocId(doc.id);
+    const res = await supabaseService.getSignedDocumentUrl(doc.storagePath, 300);
+    setDownloadingDocId(null);
+
+    if (!res.success || !res.signedUrl) {
+      setDownloadError(res.error || 'Could not generate a secure download link.');
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = res.signedUrl;
+    link.download = doc.fileName || 'document';
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
   const handleCustomerReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewText.trim() || !dashboardData) return;
@@ -170,7 +240,7 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
       loanType: dashboardData.customer.loanType || dashboardData.application.loanType,
       city: dashboardData.application.city || 'Pan-India',
       customerId: dashboardData.customer.customerId,
-      applicationId: dashboardData.application.id,
+      applicationId: dashboardData.application.id || undefined,
     });
 
     setIsSubmittingReview(false);
@@ -180,7 +250,7 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     } else {
       setReviewResult({
         success: true,
-        message: 'Thank you for your rating & feedback! Your review is pending verification by our quality desk and will appear publicly once approved.',
+        message: 'Thank you for your feedback! It is pending verification by our team before appearing publicly.',
       });
       setReviewText('');
       fetchCustomerReviews();
@@ -189,7 +259,17 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
 
   const handleDocUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadFile || !dashboardData) return;
+    if (!uploadFile || !dashboardData || !dashboardData.application.id) return;
+
+    const ext = (uploadFile.name.split('.').pop() || '').toLowerCase();
+    if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
+      setUploadMessage({ success: false, text: 'Only PDF, JPG, and PNG files are allowed.' });
+      return;
+    }
+    if (uploadFile.size > 10 * 1024 * 1024) {
+      setUploadMessage({ success: false, text: 'File size exceeds the 10 MB limit.' });
+      return;
+    }
 
     setIsUploading(true);
     setUploadMessage(null);
@@ -207,7 +287,10 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     if (res.error) {
       setUploadMessage({ success: false, text: res.error });
     } else {
-      setUploadMessage({ success: true, text: `Document "${uploadFile.name}" successfully uploaded.` });
+      setUploadMessage({
+        success: true,
+        text: `Document "${uploadFile.name}" uploaded securely to private storage.`,
+      });
       setUploadFile(null);
       fetchDashboard(selectedAppId || undefined, true);
     }
@@ -215,7 +298,7 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim() || isSendingMsg || !dashboardData) return;
+    if (!chatInput.trim() || isSendingMsg || !dashboardData || !dashboardData.application.id) return;
 
     setIsSendingMsg(true);
     const msgText = chatInput.trim();
@@ -229,6 +312,40 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     }
   };
 
+  const handleSupportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ticketSubject.trim() || !ticketMessage.trim() || !dashboardData) return;
+
+    setIsSubmittingTicket(true);
+    setTicketResult(null);
+
+    const res = await supabaseService.submitSupportTicket({
+      customerId: dashboardData.customer.customerId,
+      applicationId: dashboardData.application.id || undefined,
+      subject: ticketSubject.trim(),
+      message: ticketMessage.trim(),
+      category: ticketCategory,
+    });
+
+    setIsSubmittingTicket(false);
+
+    if (!res.success) {
+      setTicketResult({
+        success: false,
+        text: res.error || 'Could not submit support request. Please call +91 8010886625.',
+      });
+      return;
+    }
+
+    setTicketResult({
+      success: true,
+      text: 'Your support request has been logged. Our advisory desk will respond shortly.',
+    });
+    setTicketSubject('');
+    setTicketMessage('');
+    fetchSupportTickets(dashboardData.customer.customerId, dashboardData.application.id);
+  };
+
   const formatINR = (val?: number) => {
     if (!val) return '₹0';
     return new Intl.NumberFormat('en-IN', {
@@ -240,55 +357,46 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
 
   if (isLoading) {
     return (
-      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center bg-[#FDFCF8] p-8 space-y-4">
-        <RefreshCw className="w-8 h-8 text-[#C68B59] animate-spin" />
-        <p className="text-sm font-bold text-[#2D332E]">Connecting to Supabase Customer Portal...</p>
-        <p className="text-xs text-[#68716A]">Synchronizing live loan pipeline records with Capitabee CRM.</p>
+      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center bg-[#FBF7EE] p-8 space-y-4">
+        <RefreshCw className="w-8 h-8 text-[#D5A33A] animate-spin" />
+        <p className="text-sm font-bold text-[#173B5E]">Loading Your Customer Portal...</p>
+        <p className="text-xs text-[#56697A]">Synchronizing your live loan status and secure documents.</p>
       </div>
     );
   }
 
-  // Not Connected or Error State
   if (isServiceNotConnected || (!dashboardData && error)) {
     return (
-      <div className="w-full bg-[#FDFCF8] py-16 px-4 lg:px-8">
-        <div className="max-w-xl mx-auto bg-[#FDFCF8] rounded-3xl p-8 border border-[#E5DFD3] shadow-md text-center space-y-6">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] flex items-center justify-center text-[#C68B59]">
+      <div className="w-full bg-[#FBF7EE] py-16 px-4 lg:px-8">
+        <div className="max-w-xl mx-auto bg-[#FFFDF8] rounded-3xl p-8 border border-[#E8E2D5] shadow-md text-center space-y-6">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] flex items-center justify-center text-[#D5A33A]">
             <Info className="w-7 h-7" />
           </div>
 
           <div className="space-y-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#5D6D5F] bg-[#EBF0EC] px-2.5 py-1 rounded-full">
-              CRM Synchronized Portal
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#1E8274] bg-[#E8F8F5] px-2.5 py-1 rounded-md">
+              Customer Portal
             </span>
-            <h2 className="text-xl font-extrabold text-[#2D332E]">
-              {isServiceNotConnected ? 'Customer Authentication Service Not Connected' : 'Unable to Access Customer Dashboard'}
+            <h2 className="text-xl font-extrabold text-[#173B5E]">
+              {isServiceNotConnected ? 'Portal Service Unavailable' : 'Unable to Access Customer Dashboard'}
             </h2>
-            <p className="text-xs text-[#68716A] leading-relaxed">
-              {error || 'Customer authentication service is not connected yet.'}
-            </p>
-          </div>
-
-          <div className="bg-[#F4F1EA] rounded-2xl p-4 text-left border border-[#E5DFD3] space-y-2 text-xs text-[#2D332E]">
-            <p className="font-bold flex items-center gap-1.5 text-[#5D6D5F]">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Direct CRM Database Integration</span>
-            </p>
-            <p className="text-[11px] text-[#68716A] leading-relaxed">
-              Customer accounts are registered by authorized Capitabee Loan Associates after initial loan application review. If you have applied, our loan underwriting desk will verify your file and issue your secure login credentials directly.
+            <p className="text-xs text-[#56697A] leading-relaxed">
+              {error || 'Please sign in again or contact Capitabee Financial Services.'}
             </p>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
+              type="button"
               onClick={() => onNavigate('/login')}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-[#2D332E] bg-[#F4F1EA] hover:bg-[#E5DFD3] transition-colors border border-[#E5DFD3] cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-[#173B5E] bg-[#FBF7EE] hover:bg-[#E8E2D5] transition-colors border border-[#E8E2D5] cursor-pointer"
             >
               Back to Login
             </button>
             <button
+              type="button"
               onClick={onOpenApplyModal}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-[#C68B59] hover:bg-[#AA7142] transition-colors shadow-xs cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold text-[#FFFDF8] bg-[#173B5E] hover:bg-[#0F263D] transition-colors shadow-xs cursor-pointer"
             >
               Submit New Application
             </button>
@@ -298,28 +406,27 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     );
   }
 
-  if (!dashboardData) {
-    return null;
-  }
+  if (!dashboardData) return null;
 
   const { customer, application, documents, messages, notifications, timeline } = dashboardData;
   const hasApplication = Boolean(application && application.id);
   const currentStageNum = hasApplication ? (application.currentStage || customer.currentStage || 1) : 0;
 
-  // Build 12 stages merged with DB stages
+  // Merge 12 stages (ensuring stage 12 reads POD)
   const dbStages = application.stages || [];
   const mergedStages: LoanStage[] = TWELVE_STAGE_JOURNEY.map((baseStage) => {
     const fromDb = dbStages.find((s) => s.stageNumber === baseStage.stageNumber);
     if (fromDb) {
-      return fromDb;
+      return {
+        ...fromDb,
+        name: baseStage.stageNumber === 12 ? 'POD (Post-Disbursement Documentation)' : fromDb.name,
+      };
     }
-    // Default status according to currentStageNum
-    let defaultStatus: any = 'Pending';
+    let defaultStatus: LoanStage['status'] = 'Pending';
     if (hasApplication) {
       if (baseStage.stageNumber < currentStageNum) defaultStatus = 'Completed';
       else if (baseStage.stageNumber === currentStageNum) defaultStatus = 'In Progress';
     }
-
     return {
       stageNumber: baseStage.stageNumber,
       name: baseStage.name,
@@ -328,63 +435,90 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
     };
   });
 
+  // Compute Pending Actions
+  const pendingDocs = (documents || []).filter((d) =>
+    ['Requested', 'Pending Upload', 'Rejected', 'Re-upload Required'].includes(d.status)
+  );
+  const actionStages = mergedStages.filter((s) => s.status === 'Action Required');
+  const unreadNotificationsCount = (notifications || []).filter((n) => !n.read).length;
+
+  const tabs: { key: DashboardTab; label: string; icon: React.ElementType; count?: number }[] = [
+    { key: 'stages', label: '12-Stage Tracker', icon: CheckCircle2 },
+    { key: 'documents', label: 'Documents', icon: FileCheck, count: pendingDocs.length || undefined },
+    { key: 'timeline', label: 'Timeline', icon: History, count: timeline?.length || undefined },
+    { key: 'messages', label: 'Advisor Chat', icon: MessageSquare, count: messages?.length || undefined },
+    { key: 'notifications', label: 'Notifications', icon: Bell, count: unreadNotificationsCount || undefined },
+    { key: 'support', label: 'Support Centre', icon: LifeBuoy, count: supportTickets.length || undefined },
+    { key: 'reviews', label: 'Feedback', icon: Star },
+    { key: 'profile', label: 'Settings', icon: User },
+  ];
+
   return (
-    <div className="w-full bg-[#FDFCF8] py-8 sm:py-12 px-4 lg:px-8 space-y-8">
+    <div className="w-full bg-[#FBF7EE] py-8 sm:py-12 px-4 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* Top Header Card */}
-        <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs flex flex-wrap items-center justify-between gap-6">
+        {/* Header Card */}
+        <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs flex flex-wrap items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold text-[#5D6D5F] uppercase bg-[#EBF0EC] px-2.5 py-0.5 rounded-full">
-                Supabase Authenticated Session
+              <span className="text-[11px] font-bold text-[#1E8274] uppercase tracking-wider bg-[#E8F8F5] px-2.5 py-0.5 rounded-md border border-[#2BAE9B]/20">
+                Verified Session
               </span>
-              <span className="text-[11px] font-bold text-[#2D332E] bg-[#F4F1EA] px-2.5 py-0.5 rounded-full border border-[#E5DFD3]">
-                Customer ID: <strong className="font-mono">{customer.customerId}</strong>
+              <span className="text-[11px] font-bold text-[#173B5E] bg-[#FBF7EE] px-2.5 py-0.5 rounded-md border border-[#E8E2D5]">
+                ID: <strong className="font-mono">{customer.customerId}</strong>
               </span>
               {isRefreshing && (
-                <span className="text-[11px] font-bold text-[#C68B59] flex items-center gap-1">
+                <span className="text-[11px] font-bold text-[#B88827] flex items-center gap-1">
                   <RefreshCw className="w-3 h-3 animate-spin" />
-                  <span>Syncing with CRM...</span>
+                  <span>Syncing...</span>
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2D332E]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173B5E]">
               Welcome, {customer.fullName}
             </h1>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-[#68716A]">
-              <span>Active File: <strong className="font-mono text-[#2D332E]">{hasApplication ? application.id : 'No File Linked'}</strong></span>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#56697A]">
+              <span>
+                Active File:{' '}
+                <strong className="font-mono text-[#173B5E]">
+                  {hasApplication ? application.id : 'No File Linked Yet'}
+                </strong>
+              </span>
               {hasApplication && (
                 <>
                   <span>•</span>
-                  <span>Loan: <strong className="text-[#2D332E]">{application.loanType}</strong></span>
+                  <span>
+                    Product: <strong className="text-[#173B5E]">{application.loanType}</strong>
+                  </span>
                   <span>•</span>
-                  <span>Sanction Target: <strong className="text-[#C68B59]">{formatINR(application.requiredLoanAmount)}</strong></span>
+                  <span>
+                    Amount: <strong className="text-[#B88827]">{formatINR(application.requiredLoanAmount)}</strong>
+                  </span>
                 </>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={() => fetchDashboard(selectedAppId || undefined, true)}
-              title="Refresh CRM Data"
-              className="p-2.5 rounded-xl text-xs font-bold text-[#2D332E] bg-[#F4F1EA] border border-[#E5DFD3] hover:bg-[#E5DFD3] transition-colors cursor-pointer"
+              title="Refresh Portal Data"
+              className="p-2.5 rounded-xl text-[#173B5E] bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 text-[#2D332E] ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
-
             <button
-              onClick={onOpenAIAdvisor}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#2D332E] bg-[#F4F1EA] border border-[#C68B59] hover:bg-[#E5DFD3] transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              type="button"
+              onClick={onOpenApplyModal}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#FFFDF8] bg-[#173B5E] hover:bg-[#0F263D] transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#C68B59]" />
-              <span>AI Advisor</span>
+              New Application
             </button>
-
             <button
+              type="button"
               onClick={handleLogout}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors flex items-center gap-1.5 border border-red-200 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition-colors flex items-center gap-1.5 border border-red-200 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Log Out</span>
@@ -392,193 +526,153 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
           </div>
         </div>
 
-        {/* Multi-Application Selector (if customer has multiple loans) */}
+        {/* Multi-Application Switcher */}
         {applications.length > 1 && (
-          <div className="bg-[#F4F1EA] rounded-2xl p-3 border border-[#E5DFD3] flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-[#2D332E] flex items-center gap-1.5 mr-2">
-              <Layers className="w-4 h-4 text-[#C68B59]" />
-              <span>Your Loan Applications:</span>
+          <div className="bg-[#FFFDF8] rounded-2xl p-3.5 border border-[#E8E2D5] flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-[#173B5E] flex items-center gap-1.5 mr-2">
+              <Layers className="w-4 h-4 text-[#D5A33A]" />
+              <span>My Applications:</span>
             </span>
             {applications.map((app) => (
               <button
                 key={app.id}
+                type="button"
                 onClick={() => handleSelectApplication(app.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   app.id === selectedAppId
-                    ? 'bg-[#2D332E] text-white shadow-xs'
-                    : 'bg-[#FDFCF8] text-[#2D332E] border border-[#E5DFD3] hover:bg-[#E5DFD3]'
+                    ? 'bg-[#173B5E] text-[#FFFDF8]'
+                    : 'bg-[#FBF7EE] text-[#173B5E] border border-[#E8E2D5] hover:border-[#D5A33A]'
                 }`}
               >
-                <span className="font-mono">{app.id}</span> ({app.loanType}) • {app.status}
+                <span className="font-mono">{app.id}</span> • {app.loanType}
               </button>
             ))}
           </div>
         )}
 
-        {/* System Notifications if any */}
-        {notifications && notifications.length > 0 && (
-          <div className="bg-[#F4F1EA] rounded-2xl p-4 border border-[#E5DFD3] space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-[#2D332E]">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#C68B59]" />
-                <span>Live Underwriting Alerts & Notifications</span>
+        {/* Pending Actions Banner */}
+        {(pendingDocs.length > 0 || actionStages.length > 0) && (
+          <div className="bg-[#FAF3DE] border border-[#D5A33A]/50 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-[#B88827] flex-shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-extrabold text-[#173B5E]">Pending Actions Required</h3>
+                <p className="text-xs text-[#56697A]">
+                  {pendingDocs.length > 0
+                    ? `${pendingDocs.length} document${pendingDocs.length > 1 ? 's' : ''} requested or needing re-upload.`
+                    : ''}
+                  {pendingDocs.length > 0 && actionStages.length > 0 ? ' ' : ''}
+                  {actionStages.length > 0
+                    ? `${actionStages.length} stage${actionStages.length > 1 ? 's' : ''} marked Action Required.`
+                    : ''}
+                </p>
               </div>
-              <span className="text-[10px] text-[#5D6D5F] font-bold bg-[#EBF0EC] px-2 py-0.5 rounded-full">
-                {notifications.length} Updates
-              </span>
             </div>
-            <div className="space-y-1.5">
-              {notifications.map((n) => (
-                <div key={n.id} className="text-xs text-[#68716A] bg-[#FDFCF8] p-3 rounded-xl border border-[#E5DFD3] flex items-start gap-2.5">
-                  <div className="w-2 h-2 rounded-full bg-[#C68B59] mt-1.5 flex-shrink-0" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#2D332E] block">{n.title}</span>
-                      <span className="text-[10px] text-gray-400">
-                        {new Date(n.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                      </span>
-                    </div>
-                    <span className="text-xs leading-relaxed">{n.message}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab(pendingDocs.length > 0 ? 'documents' : 'stages')}
+              className="px-4 py-2 rounded-xl bg-[#173B5E] text-[#FFFDF8] text-xs font-bold hover:bg-[#0F263D] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Review Actions
+            </button>
           </div>
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-[#E5DFD3] pb-3">
-          <button
-            onClick={() => setActiveTab('stages')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'stages'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>12-Stage Pipeline</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('timeline')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'timeline'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>Audit Timeline</span>
-            {timeline && timeline.length > 0 && (
-              <span className="bg-[#5D6D5F] text-white text-[10px] px-1.5 py-0.2 rounded-full">
-                {timeline.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('documents')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'documents'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <FileCheck className="w-3.5 h-3.5" />
-            <span>Document Checklist</span>
-            {documents && documents.length > 0 && (
-              <span className="bg-[#C68B59] text-white text-[10px] px-1.5 py-0.2 rounded-full">
-                {documents.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('messages')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'messages'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Loan Desk Chat</span>
-            {messages && messages.length > 0 && (
-              <span className="bg-[#5D6D5F] text-white text-[10px] px-1.5 py-0.2 rounded-full">
-                {messages.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('reviews')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'reviews'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <Star className="w-3.5 h-3.5 text-[#C68B59]" />
-            <span>Feedback & Reviews</span>
-            {myReviews.length > 0 && (
-              <span className="bg-[#C68B59] text-white text-[10px] px-1.5 py-0.2 rounded-full">
-                {myReviews.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('profile')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'profile'
-                ? 'bg-[#2D332E] text-white shadow-xs'
-                : 'bg-[#F4F1EA] text-[#2D332E] hover:bg-[#E5DFD3]'
-            }`}
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>Account Details</span>
-          </button>
+        <div className="flex flex-wrap gap-2 border-b border-[#E8E2D5] pb-3">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#173B5E] text-[#FFFDF8] shadow-xs'
+                    : 'bg-[#FFFDF8] text-[#173B5E] border border-[#E8E2D5] hover:border-[#D5A33A]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && tab.count > 0 && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold ${
+                      active ? 'bg-[#D5A33A] text-[#173B5E]' : 'bg-[#2BAE9B]/15 text-[#1E8274]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* TAB 1: 12-Stage Real Progress Tracker */}
+        {/* TAB: 12-Stage Tracker */}
         {activeTab === 'stages' && (
-          <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-6">
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-6">
             {!hasApplication ? (
-              <div className="text-center py-12 space-y-4">
-                <FileText className="w-12 h-12 text-[#C68B59] mx-auto opacity-70" />
+              <div className="text-center py-10 space-y-4">
+                <FileText className="w-12 h-12 text-[#D5A33A] mx-auto" />
                 <div className="space-y-1">
-                  <h3 className="text-base font-extrabold text-[#2D332E]">No Active Loan Application</h3>
-                  <p className="text-xs text-[#68716A] max-w-md mx-auto leading-relaxed">
-                    There is currently no loan application file linked to your customer profile. If you have just submitted an application, it will appear once recorded by the loan desk.
+                  <h3 className="text-lg font-extrabold text-[#173B5E]">No Active Application Linked Yet</h3>
+                  <p className="text-xs text-[#56697A] max-w-lg mx-auto leading-relaxed">
+                    Your account is verified. If you already applied offline or earlier on our website, open the <strong>Support Centre</strong> tab and request manual lead linking with your Application ID. Never worry—we never auto-link loan records without verification.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={onOpenApplyModal}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#C68B59] hover:bg-[#AA7142] transition-colors cursor-pointer shadow-xs"
-                >
-                  Submit New Application
-                </button>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTicketCategory('Linking');
+                      setTicketSubject('Request to link my existing loan application');
+                      setActiveTab('support');
+                    }}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#173B5E] bg-[#FBF7EE] border border-[#D5A33A] hover:bg-[#FAF3DE] transition-colors cursor-pointer"
+                  >
+                    Request Lead Linking
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenApplyModal}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#FFFDF8] bg-[#173B5E] hover:bg-[#0F263D] transition-colors cursor-pointer"
+                  >
+                    Start New Application
+                  </button>
+                </div>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between border-b border-[#E5DFD3] pb-4 gap-3">
+                <div className="flex flex-wrap items-center justify-between border-b border-[#E8E2D5] pb-4 gap-3">
                   <div>
-                    <h3 className="text-lg font-extrabold text-[#2D332E]">
-                      12-Stage Underwriting Journey (View-Only)
+                    <h3 className="text-lg font-extrabold text-[#173B5E]">
+                      12-Stage Loan Journey Tracker
                     </h3>
-                    <p className="text-xs text-[#68716A] mt-0.5">
-                      Current Stage:{' '}
-                      <strong className="text-[#C68B59]">
+                    <p className="text-xs text-[#56697A] mt-0.5">
+                      Current Milestone:{' '}
+                      <strong className="text-[#B88827]">
                         Stage {currentStageNum}: {mergedStages[currentStageNum - 1]?.name || 'In Progress'}
                       </strong>
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#5D6D5F] bg-[#EBF0EC] px-3 py-1 rounded-xl border border-[#5D6D5F]/30">
-                      Status: {application.status}
-                    </span>
+                  <span className="text-xs font-bold text-[#1E8274] bg-[#E8F8F5] px-3 py-1 rounded-lg border border-[#2BAE9B]/30">
+                    Status: {application.status}
+                  </span>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[11px] font-bold text-[#56697A]">
+                    <span>Overall Progress</span>
+                    <span className="text-[#173B5E]">{Math.min(100, Math.round((currentStageNum / 12) * 100))}%</span>
+                  </div>
+                  <div className="w-full h-2.5 bg-[#E8E2D5] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#2BAE9B] transition-all duration-300"
+                      style={{ width: `${Math.min(100, Math.round((currentStageNum / 12) * 100))}%` }}
+                    />
                   </div>
                 </div>
 
@@ -592,70 +686,72 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
                     return (
                       <div
                         key={stg.stageNumber}
-                        className={`p-3.5 rounded-2xl border flex flex-col justify-between space-y-2.5 transition-all ${
+                        className={`p-4 rounded-2xl border flex flex-col justify-between space-y-2.5 ${
                           isActionRequired
-                            ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-400/40 shadow-xs'
+                            ? 'bg-amber-50 border-amber-300'
                             : isRejected
-                            ? 'bg-red-50 border-red-300 ring-2 ring-red-400/40 shadow-xs'
+                            ? 'bg-red-50 border-red-300'
                             : isCurrent
-                            ? 'bg-[#F4F1EA] border-[#C68B59] ring-2 ring-[#C68B59]/40 shadow-xs'
+                            ? 'bg-[#FAF3DE] border-[#D5A33A]'
                             : isCompleted
-                            ? 'bg-[#EBF0EC] border-[#5D6D5F]/50 text-[#2D332E]'
-                            : 'bg-[#F4F1EA]/40 border-[#E5DFD3] text-gray-400 opacity-70'
+                            ? 'bg-[#E8F8F5] border-[#2BAE9B]/40'
+                            : 'bg-[#FBF7EE]/60 border-[#E8E2D5] opacity-75'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded ${
+                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
                               isActionRequired
                                 ? 'bg-amber-600 text-white'
                                 : isRejected
                                 ? 'bg-red-600 text-white'
                                 : isCompleted
-                                ? 'bg-[#5D6D5F] text-white'
+                                ? 'bg-[#2BAE9B] text-white'
                                 : isCurrent
-                                ? 'bg-[#C68B59] text-white'
-                                : 'bg-gray-200 text-gray-600'
+                                ? 'bg-[#173B5E] text-[#D5A33A]'
+                                : 'bg-[#E8E2D5] text-[#56697A]'
                             }`}
                           >
                             STAGE {stg.stageNumber.toString().padStart(2, '0')}
                           </span>
-                          {isCompleted && <CheckCircle2 className="w-4 h-4 text-[#5D6D5F]" />}
-                          {isCurrent && <Clock className="w-4 h-4 text-[#C68B59] animate-spin" />}
+                          {isCompleted && <CheckCircle2 className="w-4 h-4 text-[#2BAE9B]" />}
+                          {isCurrent && <Clock className="w-4 h-4 text-[#B88827]" />}
                           {isActionRequired && <AlertTriangle className="w-4 h-4 text-amber-600" />}
                           {isRejected && <AlertCircle className="w-4 h-4 text-red-600" />}
                         </div>
 
                         <div>
-                          <h4 className="text-xs font-bold leading-tight text-[#2D332E]">{stg.name}</h4>
-                          <p className="text-[10px] leading-tight line-clamp-2 mt-1 text-gray-500">{stg.description}</p>
+                          <h4 className="text-xs font-bold leading-tight text-[#173B5E]">{stg.name}</h4>
+                          <p className="text-[11px] leading-snug line-clamp-2 mt-1 text-[#56697A]">
+                            {stg.description}
+                          </p>
                           {stg.remarks && (
-                            <div className="mt-1.5 p-1.5 bg-white/70 rounded-lg text-[10px] text-[#2D332E] border border-black/5">
+                            <div className="mt-2 p-2 bg-white rounded-lg text-[10px] text-[#173B5E] border border-[#E8E2D5]">
                               <strong>Note:</strong> {stg.remarks}
                             </div>
                           )}
                           {stg.actionRequiredReason && (
-                            <div className="mt-1.5 p-1.5 bg-amber-100 rounded-lg text-[10px] text-amber-900 border border-amber-200">
+                            <div className="mt-2 p-2 bg-amber-100 rounded-lg text-[10px] text-amber-900 border border-amber-200">
                               <strong>Action:</strong> {stg.actionRequiredReason}
                             </div>
                           )}
                         </div>
 
-                        <div className="pt-1 text-[9px] font-bold uppercase tracking-wider text-right">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-right">
                           <span
                             className={
                               isCompleted
-                                ? 'text-[#5D6D5F]'
+                                ? 'text-[#1E8274]'
                                 : isCurrent
-                                ? 'text-[#C68B59]'
+                                ? 'text-[#B88827]'
                                 : isActionRequired
                                 ? 'text-amber-700'
                                 : isRejected
                                 ? 'text-red-700'
-                                : 'text-gray-400'
+                                : 'text-[#7E90A0]'
                             }
                           >
-                            {stg.status || (isCompleted ? 'Completed' : isCurrent ? 'In Progress' : 'Pending')}
+                            {stg.status}
                           </span>
                         </div>
                       </div>
@@ -667,68 +763,30 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
           </div>
         )}
 
-        {/* TAB 2: Audit Timeline */}
-        {activeTab === 'timeline' && (
-          <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-6">
-            <div className="border-b border-[#E5DFD3] pb-3">
-              <h3 className="text-lg font-extrabold text-[#2D332E]">Application Lifecycle Audit Trail</h3>
-              <p className="text-xs text-[#68716A]">Real-time milestone updates logged by Capitabee loan processing officers.</p>
-            </div>
-
-            {timeline && timeline.length > 0 ? (
-              <div className="space-y-4">
-                {timeline.map((item, idx) => (
-                  <div key={item.id || idx} className="flex items-start gap-3 p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3]">
-                    <div className="w-8 h-8 rounded-xl bg-[#2D332E] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-                      {item.stage}
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-xs font-bold text-[#2D332E]">{item.stageName || `Stage ${item.stage}`}</h4>
-                        <span className="text-[10px] text-[#68716A]">
-                          {new Date(item.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#2D332E] leading-relaxed">{item.customerMessage}</p>
-                      <div className="flex items-center gap-2 pt-1 text-[10px] text-[#68716A]">
-                        <span>Status: <strong className="text-[#5D6D5F]">{item.newStatus}</strong></span>
-                        <span>•</span>
-                        <span>Logged By: <strong>{item.updatedBy}</strong></span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10 space-y-2">
-                <Clock className="w-8 h-8 text-[#C68B59] mx-auto" />
-                <p className="text-xs font-bold text-[#2D332E]">Initial Application Ingested</p>
-                <p className="text-xs text-[#68716A]">Application file has been registered. Detailed audit updates will appear as underwriting proceeds.</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 3: Documents Checklist & Upload */}
+        {/* TAB: Documents (Private Storage + Signed Download URLs) */}
         {activeTab === 'documents' && (
-          <div className="grid md:grid-cols-12 gap-8 items-start">
-            {/* Document Upload Form (5 cols) */}
-            <div className="md:col-span-5 bg-[#FDFCF8] rounded-3xl p-6 border border-[#E5DFD3] shadow-xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#E5DFD3] pb-3">
-                <Upload className="w-5 h-5 text-[#C68B59]" />
-                <h3 className="text-base font-extrabold text-[#2D332E]">Upload Document to CRM</h3>
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-5 bg-[#FFFDF8] rounded-3xl p-6 border border-[#E8E2D5] shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E8E2D5] pb-3">
+                <Upload className="w-5 h-5 text-[#D5A33A]" />
+                <h3 className="text-base font-extrabold text-[#173B5E]">Upload Secure Document</h3>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#E8F8F5] border border-[#2BAE9B]/30 text-[11px] text-[#173B5E] flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#2BAE9B] flex-shrink-0 mt-0.5" />
+                <span>Files are stored in a private encrypted vault. Only PDF, JPG, and PNG up to 10 MB are accepted.</span>
               </div>
 
               {uploadMessage && (
                 <div
                   className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
                     uploadMessage.success
-                      ? 'bg-[#EBF0EC] border border-[#5D6D5F] text-[#2D332E]'
+                      ? 'bg-[#E8F8F5] border border-[#2BAE9B]/40 text-[#173B5E]'
                       : 'bg-red-50 border border-red-200 text-red-800'
                   }`}
                 >
                   {uploadMessage.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#5D6D5F] flex-shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#2BAE9B] flex-shrink-0" />
                   ) : (
                     <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
                   )}
@@ -738,161 +796,208 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
 
               <form onSubmit={handleDocUpload} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-[#2D332E] mb-1">
-                    Document Category
-                  </label>
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">Category</label>
                   <select
                     value={uploadCategory}
                     onChange={(e) => setUploadCategory(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 text-xs bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl text-[#2D332E] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:outline-none"
                   >
                     <option value="KYC">KYC (PAN / Aadhaar)</option>
                     <option value="Income">Income (Salary Slips / Form 16 / ITR)</option>
                     <option value="Financials">Financials (Bank Statements / GST)</option>
                     <option value="Property">Property Chain / Title Deeds / OC</option>
-                    <option value="Business">Business Registration / MOA / Partnership Deed</option>
-                    <option value="Other">Other Lending Documents</option>
+                    <option value="Business">Business Registration / MOA / Deed</option>
+                    <option value="Other">Other Documents</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#2D332E] mb-1">
-                    Document Name / Description
-                  </label>
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">Document Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Last 6 Months Bank Statement"
                     value={uploadDocType}
                     onChange={(e) => setUploadDocType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl text-[#2D332E] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#2D332E] mb-1">
-                    Select File (PDF / JPG / PNG - Max 25MB)
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">
+                    Select File (PDF, JPG, PNG — Max 10 MB)
                   </label>
                   <input
                     type="file"
                     required
-                    accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                    accept=".pdf,.png,.jpg,.jpeg"
                     onChange={(e) => setUploadFile(e.target.files ? e.target.files[0] : null)}
-                    className="w-full text-xs text-[#68716A] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#2D332E] file:text-white hover:file:bg-[#3D453E] cursor-pointer"
+                    className="w-full text-xs text-[#56697A] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#173B5E] file:text-white hover:file:bg-[#0F263D] cursor-pointer"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={!uploadFile || isUploading}
-                  className="w-full py-3 px-4 rounded-xl text-xs font-extrabold text-white bg-[#C68B59] hover:bg-[#AA7142] disabled:bg-gray-300 transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  disabled={!uploadFile || isUploading || !hasApplication}
+                  className="w-full py-3 px-4 rounded-xl text-xs font-extrabold text-[#173B5E] bg-[#D5A33A] hover:bg-[#B88827] disabled:bg-gray-200 disabled:text-gray-500 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>{isUploading ? 'Uploading to Supabase CRM...' : 'Upload Document'}</span>
+                  <span>{isUploading ? 'Uploading Securely...' : 'Upload Document'}</span>
                 </button>
+                {!hasApplication && (
+                  <p className="text-[11px] text-[#7E90A0]">Link or submit a loan application to enable document uploads.</p>
+                )}
               </form>
             </div>
 
-            {/* Uploaded Documents List (7 cols) */}
-            <div className="md:col-span-7 bg-[#FDFCF8] rounded-3xl p-6 border border-[#E5DFD3] shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E5DFD3] pb-3">
+            <div className="md:col-span-7 bg-[#FFFDF8] rounded-3xl p-6 border border-[#E8E2D5] shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E8E2D5] pb-3">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-[#5D6D5F]" />
-                  <h3 className="text-base font-extrabold text-[#2D332E]">Document Records & Verification</h3>
+                  <FileText className="w-5 h-5 text-[#2BAE9B]" />
+                  <h3 className="text-base font-extrabold text-[#173B5E]">Document Centre</h3>
                 </div>
-                <span className="text-xs font-bold text-[#68716A]">
-                  {documents ? documents.length : 0} Files
-                </span>
+                <span className="text-xs font-bold text-[#56697A]">{documents.length} Files</span>
               </div>
 
-              {documents && documents.length > 0 ? (
-                <div className="space-y-2.5 max-h-96 overflow-y-auto">
+              {downloadError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+                  {downloadError}
+                </div>
+              )}
+
+              {documents.length > 0 ? (
+                <div className="space-y-2.5 max-h-[28rem] overflow-y-auto">
                   {documents.map((doc) => (
                     <div
                       key={doc.id}
-                      className="p-3.5 rounded-xl bg-[#F4F1EA] border border-[#E5DFD3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="p-3.5 rounded-xl bg-[#FBF7EE] border border-[#E8E2D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                     >
                       <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#2D332E]">{doc.documentType}</span>
-                          <span className="text-[10px] text-gray-500 bg-white/80 px-1.5 py-0.2 rounded border">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-[#173B5E]">{doc.documentType}</span>
+                          <span className="text-[10px] text-[#56697A] bg-white px-1.5 py-0.5 rounded border border-[#E8E2D5]">
                             {doc.category}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#68716A] block">
-                          {doc.fileName || 'Pending File'} {doc.fileSize ? `(${doc.fileSize})` : ''}
+                        <span className="text-[11px] text-[#56697A] block">
+                          {doc.fileName || 'Pending upload'} {doc.fileSize ? `(${doc.fileSize})` : ''}
                         </span>
                         {doc.rejectionReason && (
-                          <div className="p-1.5 bg-red-100 rounded text-[10px] text-red-700 font-medium mt-1">
-                            Rejection Reason: {doc.rejectionReason}
+                          <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-[11px] text-red-800 mt-1">
+                            <strong>Reason:</strong> {doc.rejectionReason}
                           </div>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
+                          className={`text-[10px] font-bold px-2.5 py-1 rounded-md border whitespace-nowrap ${
                             doc.status === 'Verified'
-                              ? 'text-[#5D6D5F] bg-[#EBF0EC] border-[#5D6D5F]/30'
-                              : doc.status === 'Uploaded'
-                              ? 'text-blue-700 bg-blue-50 border-blue-200'
-                              : doc.status === 'Rejected'
+                              ? 'text-[#1E8274] bg-[#E8F8F5] border-[#2BAE9B]/30'
+                              : doc.status === 'Uploaded' || doc.status === 'Under Review'
+                              ? 'text-[#173B5E] bg-white border-[#E8E2D5]'
+                              : doc.status === 'Rejected' || doc.status === 'Re-upload Required'
                               ? 'text-red-700 bg-red-50 border-red-200'
-                              : 'text-amber-800 bg-amber-50 border-amber-200'
+                              : 'text-[#B88827] bg-[#FAF3DE] border-[#D5A33A]/40'
                           }`}
                         >
                           {doc.status}
                         </span>
 
-                        {doc.fileUrl && (
-                          <a
-                            href={doc.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg bg-white border border-[#E5DFD3] text-[#2D332E] hover:bg-gray-100"
-                            title="Download/View File"
+                        {doc.storagePath && (
+                          <button
+                            type="button"
+                            onClick={() => handleSecureDownload(doc)}
+                            disabled={downloadingDocId === doc.id}
+                            title="Download via temporary signed link"
+                            className="p-2 rounded-lg bg-white border border-[#E8E2D5] text-[#173B5E] hover:border-[#D5A33A] cursor-pointer disabled:opacity-50"
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                            {downloadingDocId === doc.id ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5" />
+                            )}
+                          </button>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-xs text-[#68716A] space-y-1">
+                <div className="text-center py-10 text-xs text-[#56697A] space-y-1">
                   <p>No documents uploaded yet for this application.</p>
-                  <p className="text-[11px]">Upload KYC, bank statement, or property papers to initiate verification.</p>
+                  <p className="text-[11px] text-[#7E90A0]">Upload requested PDF, JPG, or PNG files using the form on the left.</p>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* TAB 4: Live Messaging with Loan Officer */}
+        {/* TAB: Timeline */}
+        {activeTab === 'timeline' && (
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-5">
+            <div className="border-b border-[#E8E2D5] pb-3">
+              <h3 className="text-lg font-extrabold text-[#173B5E]">Application Status Timeline</h3>
+              <p className="text-xs text-[#56697A]">Customer-facing milestone updates recorded by our loan desk.</p>
+            </div>
+            {timeline && timeline.length > 0 ? (
+              <div className="space-y-3.5">
+                {timeline.map((item, idx) => (
+                  <div key={item.id || idx} className="flex items-start gap-3 p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5]">
+                    <div className="w-8 h-8 rounded-xl bg-[#173B5E] text-[#D5A33A] flex items-center justify-center font-bold text-xs flex-shrink-0">
+                      {item.stage}
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-xs font-bold text-[#173B5E]">{item.stageName || `Stage ${item.stage}`}</h4>
+                        <span className="text-[10px] text-[#7E90A0]">
+                          {new Date(item.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#56697A] leading-relaxed">{item.customerMessage}</p>
+                      <div className="flex items-center gap-2 text-[10px] text-[#7E90A0]">
+                        <span>Status: <strong className="text-[#1E8274]">{item.newStatus}</strong></span>
+                        <span>•</span>
+                        <span>Updated by: <strong>{item.updatedBy}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-10 space-y-2">
+                <Clock className="w-8 h-8 text-[#D5A33A] mx-auto" />
+                <p className="text-xs font-bold text-[#173B5E]">No timeline entries yet</p>
+                <p className="text-xs text-[#56697A]">Updates will appear here as your application moves through verification and review.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: Advisor Chat */}
         {activeTab === 'messages' && (
-          <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E5DFD3] pb-3">
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between border-b border-[#E8E2D5] pb-3 gap-2">
               <div>
-                <h3 className="text-base font-extrabold text-[#2D332E]">Direct Communication with Loan Processing Desk</h3>
-                <p className="text-xs text-[#68716A]">Assigned Officer: {customer.assignedLoanOfficer || 'Capitabee Underwriting Team'}</p>
+                <h3 className="text-base font-extrabold text-[#173B5E]">Direct Messaging with Your Loan Desk</h3>
+                <p className="text-xs text-[#56697A]">Assigned Advisor: {customer.assignedLoanOfficer || 'Capitabee Advisory Desk'}</p>
               </div>
               {customer.associateName && (
-                <span className="text-xs font-bold text-[#68716A]">
-                  Associate: <strong className="text-[#2D332E]">{customer.associateName}</strong>
+                <span className="text-xs font-bold text-[#56697A]">
+                  Associate: <strong className="text-[#173B5E]">{customer.associateName}</strong>
                 </span>
               )}
             </div>
 
-            <div className="space-y-2.5 max-h-72 overflow-y-auto p-4 bg-[#F4F1EA] rounded-2xl border border-[#E5DFD3]">
-              {messages && messages.length > 0 ? (
+            <div className="space-y-2.5 max-h-72 overflow-y-auto p-4 bg-[#FBF7EE] rounded-2xl border border-[#E8E2D5]">
+              {messages.length > 0 ? (
                 messages.map((m) => (
                   <div
                     key={m.id}
                     className={`p-3 rounded-xl max-w-lg text-xs ${
                       m.sender === 'customer'
-                        ? 'ml-auto bg-[#2D332E] text-white'
-                        : 'mr-auto bg-[#FDFCF8] text-[#2D332E] border border-[#E5DFD3]'
+                        ? 'ml-auto bg-[#173B5E] text-[#FFFDF8]'
+                        : 'mr-auto bg-white text-[#173B5E] border border-[#E8E2D5]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3 text-[10px] opacity-75 mb-1">
@@ -903,22 +1008,23 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-center text-[#68716A] py-6">No messages yet. Send a message below to connect with your loan officer.</p>
+                <p className="text-xs text-center text-[#56697A] py-6">No messages yet. Start a conversation below.</p>
               )}
             </div>
 
             <form onSubmit={handleSendMessage} className="flex gap-2">
               <input
                 type="text"
-                placeholder="Type your question or update for the loan officer..."
+                placeholder="Type your question or update..."
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 text-xs bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl text-[#2D332E] focus:ring-2 focus:ring-[#C68B59] focus:outline-none"
+                disabled={!hasApplication}
+                className="flex-1 px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:ring-2 focus:ring-[#D5A33A] focus:outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
-                disabled={isSendingMsg || !chatInput.trim()}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#C68B59] hover:bg-[#AA7142] disabled:bg-gray-300 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                disabled={isSendingMsg || !chatInput.trim() || !hasApplication}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#173B5E] bg-[#D5A33A] hover:bg-[#B88827] disabled:bg-gray-200 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send</span>
@@ -927,180 +1033,145 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
           </div>
         )}
 
-        {/* TAB 5: Reviews & Feedback */}
-        {activeTab === 'reviews' && (
-          <div className="space-y-6">
-            {/* Review Submission Card */}
-            <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-6">
-              <div className="border-b border-[#E5DFD3] pb-4">
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-[#C68B59] fill-[#C68B59]" />
-                  <h3 className="text-lg font-extrabold text-[#2D332E]">Rate Your Loan Processing Experience</h3>
-                </div>
-                <p className="text-xs text-[#68716A] mt-1">
-                  Your feedback helps us maintain transparency and continually improve our loan underwriting speed.
-                </p>
+        {/* TAB: Notifications */}
+        {activeTab === 'notifications' && (
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E8E2D5] pb-3">
+              <div className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#D5A33A]" />
+                <h3 className="text-base font-extrabold text-[#173B5E]">Notifications &amp; Alerts</h3>
+              </div>
+              <span className="text-xs text-[#56697A]">{unreadNotificationsCount} unread</span>
+            </div>
+
+            {notifications.length === 0 ? (
+              <p className="text-xs text-[#56697A] py-8 text-center">You have no notifications at the moment.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                      n.read ? 'bg-[#FBF7EE]/60 border-[#E8E2D5]' : 'bg-[#FAF3DE] border-[#D5A33A]/50'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[#173B5E]">{n.title}</span>
+                        <span className="text-[10px] text-[#7E90A0]">
+                          {new Date(n.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </span>
+                      </div>
+                      <p className="text-[#56697A] leading-relaxed">{n.message}</p>
+                    </div>
+                    {!n.read && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkNotificationRead(n.id)}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-[#E8E2D5] text-[11px] font-bold text-[#173B5E] hover:border-[#2BAE9B] flex items-center gap-1 self-start sm:self-center cursor-pointer"
+                      >
+                        <Check className="w-3 h-3 text-[#2BAE9B]" />
+                        <span>Mark Read</span>
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: Support Centre */}
+        {activeTab === 'support' && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-5 bg-[#FFFDF8] rounded-3xl p-6 border border-[#E8E2D5] shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-[#E8E2D5] pb-3">
+                <LifeBuoy className="w-5 h-5 text-[#D5A33A]" />
+                <h3 className="text-base font-extrabold text-[#173B5E]">Raise Support Request</h3>
               </div>
 
-              {reviewResult && (
+              {ticketResult && (
                 <div
-                  className={`p-4 rounded-2xl text-xs ${
-                    reviewResult.success
-                      ? 'bg-[#EBF0EC] border border-[#5D6D5F] text-[#2D332E]'
+                  className={`p-3 rounded-xl text-xs ${
+                    ticketResult.success
+                      ? 'bg-[#E8F8F5] border border-[#2BAE9B]/40 text-[#173B5E]'
                       : 'bg-red-50 border border-red-200 text-red-800'
                   }`}
                 >
-                  <div className="flex items-start gap-2">
-                    {reviewResult.success ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#5D6D5F] flex-shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                    )}
-                    <div className="space-y-1">
-                      <span className="font-bold text-sm block">
-                        {reviewResult.success ? 'Review Submitted' : 'Submission Error'}
-                      </span>
-                      <p className="leading-relaxed">{reviewResult.message || reviewResult.error}</p>
-                    </div>
-                  </div>
+                  {ticketResult.text}
                 </div>
               )}
 
-              <form onSubmit={handleCustomerReviewSubmit} className="space-y-4">
-                {/* Authenticated Identity Summary */}
-                <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-[#68716A]">Reviewer Name</span>
-                    <p className="text-xs font-extrabold text-[#2D332E]">{customer.fullName}</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-[#68716A]">Loan Availed</span>
-                    <p className="text-xs font-extrabold text-[#2D332E]">{customer.loanType || application.loanType}</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-[#68716A]">Application Reference</span>
-                    <p className="text-xs font-mono font-extrabold text-[#C68B59]">{application.id}</p>
-                  </div>
-                </div>
-
-                {/* Rating Selection */}
+              <form onSubmit={handleSupportSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#2D332E] mb-2">Overall Experience Rating</label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setReviewRating(star)}
-                        className="p-1 focus:outline-none transition-transform active:scale-95 cursor-pointer"
-                      >
-                        <Star
-                          className={`w-7 h-7 ${
-                            star <= reviewRating ? 'text-[#C68B59] fill-[#C68B59]' : 'text-gray-300'
-                          }`}
-                        />
-                      </button>
-                    ))}
-                    <span className="text-xs font-bold text-[#2D332E] ml-2">{reviewRating} out of 5 Stars</span>
-                  </div>
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">Category</label>
+                  <select
+                    value={ticketCategory}
+                    onChange={(e) => setTicketCategory(e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:outline-none"
+                  >
+                    <option value="General">General Query</option>
+                    <option value="Status">Application Status</option>
+                    <option value="Documents">Document Assistance</option>
+                    <option value="Linking">Link Existing Lead / Application</option>
+                    <option value="Technical">Portal Access Issue</option>
+                  </select>
                 </div>
-
-                {/* Review Text */}
                 <div>
-                  <label className="block text-xs font-bold text-[#2D332E] mb-1">
-                    Your Review & Experience Comments <span className="text-red-500">*</span>
-                  </label>
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">Subject</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Brief subject line"
+                    value={ticketSubject}
+                    onChange={(e) => setTicketSubject(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#173B5E] mb-1">Message</label>
                   <textarea
                     rows={4}
                     required
-                    placeholder="Share how Capitabee assisted you with your loan sanction, documentation, and disbursement..."
-                    value={reviewText}
-                    onChange={(e) => setReviewText(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs bg-[#FDFCF8] border border-[#E5DFD3] rounded-xl text-[#2D332E] focus:ring-2 focus:ring-[#C68B59] focus:outline-none leading-relaxed resize-none"
+                    placeholder="Describe your request (for lead linking, include your Application ID)..."
+                    value={ticketMessage}
+                    onChange={(e) => setTicketMessage(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:outline-none"
                   />
                 </div>
-
-                <div className="flex items-center justify-end">
-                  <button
-                    type="submit"
-                    disabled={isSubmittingReview || !reviewText.trim()}
-                    className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-[#C68B59] hover:bg-[#AA7142] disabled:bg-gray-300 transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
-                  >
-                    {isSubmittingReview ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Submitting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Submit Review</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="submit"
+                  disabled={isSubmittingTicket}
+                  className="w-full py-3 rounded-xl text-xs font-extrabold text-[#FFFDF8] bg-[#173B5E] hover:bg-[#0F263D] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSubmittingTicket ? 'Submitting...' : 'Submit Support Request'}
+                </button>
               </form>
             </div>
 
-            {/* Customer Submitted Reviews History */}
-            <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-4">
-              <div className="border-b border-[#E5DFD3] pb-3 flex items-center justify-between">
-                <h4 className="text-sm font-extrabold text-[#2D332E]">My Submitted Reviews</h4>
-                <span className="text-xs text-[#68716A]">{myReviews.length} records</span>
+            <div className="md:col-span-7 bg-[#FFFDF8] rounded-3xl p-6 border border-[#E8E2D5] shadow-xs space-y-4">
+              <div className="border-b border-[#E8E2D5] pb-3 flex items-center justify-between">
+                <h3 className="text-base font-extrabold text-[#173B5E]">My Support Requests</h3>
+                <span className="text-xs text-[#56697A]">{supportTickets.length} records</span>
               </div>
-
-              {myReviews.length === 0 ? (
-                <div className="py-8 text-center space-y-2">
-                  <Quote className="w-8 h-8 text-[#C68B59]/40 mx-auto" />
-                  <p className="text-xs text-[#68716A]">You haven't submitted any reviews yet.</p>
-                </div>
+              {supportTickets.length === 0 ? (
+                <p className="text-xs text-[#56697A] py-8 text-center">No support requests submitted yet.</p>
               ) : (
-                <div className="space-y-3">
-                  {myReviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-2"
-                    >
+                <div className="space-y-2.5">
+                  {supportTickets.map((t) => (
+                    <div key={t.id} className="p-4 rounded-xl bg-[#FBF7EE] border border-[#E8E2D5] text-xs space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <div className="flex items-center">
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <Star
-                                key={s}
-                                className={`w-3.5 h-3.5 ${
-                                  s <= rev.rating ? 'text-[#C68B59] fill-[#C68B59]' : 'text-gray-300'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <span className="text-xs font-extrabold text-[#2D332E]">{rev.loanType}</span>
-                        </div>
-
-                        <span
-                          className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
-                            rev.status === 'Approved'
-                              ? 'bg-[#EBF0EC] text-[#5D6D5F] border border-[#5D6D5F]/30'
-                              : rev.status === 'Rejected'
-                              ? 'bg-red-50 text-red-700 border border-red-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
-                        >
-                          {rev.status === 'Approved'
-                            ? 'Approved & Live on Website'
-                            : rev.status === 'Rejected'
-                            ? 'Rejected by Moderator'
-                            : 'Pending Verification'}
+                        <span className="font-bold text-[#173B5E]">{t.subject}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E8E2D5] text-[#1E8274]">
+                          {t.status}
                         </span>
                       </div>
-
-                      <p className="text-xs text-[#2D332E] italic leading-relaxed">"{rev.reviewText}"</p>
-
-                      <div className="flex items-center justify-between text-[11px] text-[#68716A] pt-1">
-                        <span>Submitted on {new Date(rev.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                        {rev.applicationId && (
-                          <span className="font-mono">Ref: {rev.applicationId}</span>
-                        )}
-                      </div>
+                      <p className="text-[#56697A] leading-relaxed">{t.message}</p>
+                      {t.response && (
+                        <div className="p-2.5 rounded-lg bg-[#E8F8F5] border border-[#2BAE9B]/30 text-[#173B5E]">
+                          <strong>Desk Response:</strong> {t.response}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1109,67 +1180,164 @@ export const CustomerDashboardPage: React.FC<CustomerDashboardPageProps> = ({
           </div>
         )}
 
-        {/* TAB 6: Profile & Account Details */}
+        {/* TAB: Reviews */}
+        {activeTab === 'reviews' && (
+          <div className="space-y-6">
+            <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-5">
+              <div className="border-b border-[#E8E2D5] pb-3">
+                <h3 className="text-lg font-extrabold text-[#173B5E]">Share Your Experience</h3>
+                <p className="text-xs text-[#56697A]">Submitted reviews are moderated before publication on our website.</p>
+              </div>
+              {reviewResult && (
+                <div
+                  className={`p-3.5 rounded-xl text-xs ${
+                    reviewResult.success
+                      ? 'bg-[#E8F8F5] border border-[#2BAE9B]/40 text-[#173B5E]'
+                      : 'bg-red-50 border border-red-200 text-red-800'
+                  }`}
+                >
+                  {reviewResult.message || reviewResult.error}
+                </div>
+              )}
+              <form onSubmit={handleCustomerReviewSubmit} className="space-y-4">
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      onClick={() => setReviewRating(star)}
+                      className="p-1 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-6 h-6 ${
+                          star <= reviewRating ? 'text-[#D5A33A] fill-[#D5A33A]' : 'text-gray-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Share how our advisory desk assisted you..."
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E8E2D5] rounded-xl text-[#173B5E] focus:ring-2 focus:ring-[#D5A33A] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmittingReview || !reviewText.trim()}
+                  className="px-6 py-2.5 rounded-xl text-xs font-bold text-[#173B5E] bg-[#D5A33A] hover:bg-[#B88827] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSubmittingReview ? 'Submitting...' : 'Submit Feedback'}
+                </button>
+              </form>
+            </div>
+
+            {myReviews.length > 0 && (
+              <div className="bg-[#FFFDF8] rounded-3xl p-6 border border-[#E8E2D5] space-y-3">
+                <h4 className="text-sm font-extrabold text-[#173B5E]">My Submitted Reviews</h4>
+                {myReviews.map((rev) => (
+                  <div key={rev.id} className="p-4 rounded-xl bg-[#FBF7EE] border border-[#E8E2D5] text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#173B5E]">{rev.loanType}</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E8E2D5] text-[#1E8274]">
+                        {rev.status}
+                      </span>
+                    </div>
+                    <p className="italic text-[#56697A] flex items-start gap-1.5">
+                      <Quote className="w-3.5 h-3.5 text-[#D5A33A] flex-shrink-0 mt-0.5" />
+                      <span>{rev.reviewText}</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: Settings / Profile */}
         {activeTab === 'profile' && (
-          <div className="bg-[#FDFCF8] rounded-3xl p-6 sm:p-8 border border-[#E5DFD3] shadow-xs space-y-6">
-            <div className="border-b border-[#E5DFD3] pb-3">
-              <h3 className="text-lg font-extrabold text-[#2D332E]">Customer Identity & Loan Ownership</h3>
-              <p className="text-xs text-[#68716A]">Verified borrower details registered in Capitabee CRM database.</p>
+          <div className="bg-[#FFFDF8] rounded-3xl p-6 sm:p-8 border border-[#E8E2D5] shadow-xs space-y-6">
+            <div className="border-b border-[#E8E2D5] pb-3">
+              <h3 className="text-lg font-extrabold text-[#173B5E]">Account Settings &amp; Profile</h3>
+              <p className="text-xs text-[#56697A]">Registered customer identity and advisor assignment details.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Customer ID</span>
-                <p className="text-sm font-mono font-extrabold text-[#2D332E]">{customer.customerId}</p>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Customer ID</span>
+                <p className="text-sm font-mono font-extrabold text-[#173B5E]">{customer.customerId}</p>
               </div>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Full Name</span>
+                <p className="text-sm font-extrabold text-[#173B5E]">{customer.fullName}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Mobile Number</span>
+                <p className="text-sm font-extrabold text-[#173B5E]">{customer.mobileNumber || 'Not Specified'}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Email</span>
+                <p className="text-sm font-extrabold text-[#173B5E]">{customer.email || 'Not Specified'}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Assigned Associate</span>
+                <p className="text-sm font-extrabold text-[#173B5E]">{customer.associateName || 'Direct Capitabee Desk'}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FBF7EE] border border-[#E8E2D5] space-y-1">
+                <span className="text-[10px] text-[#7E90A0] uppercase font-bold">Assigned Advisor</span>
+                <p className="text-sm font-extrabold text-[#173B5E]">{customer.assignedLoanOfficer || 'Capitabee Advisory Desk'}</p>
+              </div>
+            </div>
 
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Full Name</span>
-                <p className="text-sm font-extrabold text-[#2D332E]">{customer.fullName}</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Mobile Number</span>
-                <p className="text-sm font-extrabold text-[#2D332E]">{customer.mobileNumber || 'Not Specified'}</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Email Address</span>
-                <p className="text-sm font-extrabold text-[#2D332E]">{customer.email || 'Not Specified'}</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Assigned Associate</span>
-                <p className="text-sm font-extrabold text-[#2D332E]">{customer.associateName || 'Direct Capitabee Branch'}</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F4F1EA] border border-[#E5DFD3] space-y-1">
-                <span className="text-[11px] text-[#68716A] uppercase font-bold">Assigned Loan Officer</span>
-                <p className="text-sm font-extrabold text-[#2D332E]">{customer.assignedLoanOfficer || 'Capitabee Underwriting Team'}</p>
-              </div>
+            <div className="pt-4 border-t border-[#E8E2D5] flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#56697A]">
+                Need to update contact details or unlink an account? Please contact our advisory desk directly.
+              </p>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer"
+              >
+                Sign Out of This Device
+              </button>
             </div>
           </div>
         )}
 
-        {/* Assigned Loan Officer Contact Card */}
-        <div className="bg-[#F4F1EA] rounded-3xl p-6 border border-[#E5DFD3] flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Assigned Advisor Contact Strip */}
+        <div className="bg-[#173B5E] text-[#FFFDF8] rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
-            <span className="text-xs font-bold text-[#C68B59] uppercase">Direct Loan Assistance</span>
-            <h4 className="font-extrabold text-sm text-[#2D332E]">Capitabee Financial Services Desk</h4>
-            <p className="text-xs text-[#68716A]">Call or WhatsApp for immediate sanction condition guidance.</p>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#D5A33A]">
+              Assigned Advisory Desk
+            </span>
+            <h4 className="font-extrabold text-base">
+              {customer.assignedLoanOfficer || 'CAPITABEE FINANCIAL SERVICES Desk'}
+            </h4>
+            <p className="text-xs text-[#FAF3DE]/80">
+              Reach out for document verification updates, sanction terms, or general queries.
+            </p>
           </div>
-
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href={`tel:${BRAND_CONFIG.contact.phoneRaw}`}
-              className="px-4 py-2.5 rounded-xl bg-[#2D332E] text-white text-xs font-bold hover:bg-[#3D453E] transition-colors flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-[#D5A33A] text-[#173B5E] text-xs font-extrabold hover:bg-[#B88827] transition-colors flex items-center gap-1.5"
             >
-              <Phone className="w-3.5 h-3.5 text-[#C68B59]" />
+              <Phone className="w-3.5 h-3.5" />
               <span>{BRAND_CONFIG.contact.phone}</span>
+            </a>
+            <a
+              href={BRAND_CONFIG.contact.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2.5 rounded-xl bg-[#2BAE9B] text-white text-xs font-bold hover:bg-[#1E8274] transition-colors flex items-center gap-1.5"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
             </a>
           </div>
         </div>
-
       </div>
     </div>
   );

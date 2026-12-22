@@ -7,6 +7,7 @@ import { FindYourLoanSection } from '../components/FindYourLoanSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { PartnerNetworkSection } from '../components/PartnerNetworkSection';
 import { WhyCapitabeeSection } from '../components/WhyCapitabeeSection';
+import { IndustriesSection } from '../components/IndustriesSection';
 import { TrustProcessSection } from '../components/TrustProcessSection';
 import { TwelveStageJourneySection } from '../components/TwelveStageJourneySection';
 import { EMICalculatorSection } from '../components/EMICalculatorSection';
@@ -72,6 +73,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 7. PARTNER NETWORK SECTION (Verified 35+ Banks & NBFCs Ecosystem with Logos) */}
       <PartnerNetworkSection onNavigateToApply={() => onOpenApplyModal()} />
+
+      {/* 7.5 INDUSTRIES & BUSINESS SEGMENTS SERVED */}
+      <IndustriesSection />
 
       {/* 8. "WHY CAPITABEE" PREMIUM SECTION (6 Polished Cards, Line Icons, Subtle Border Glow) */}
       <WhyCapitabeeSection onNavigateToApply={() => onOpenApplyModal()} />

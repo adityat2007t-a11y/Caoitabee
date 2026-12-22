@@ -52,6 +52,11 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
       description =
         'Calculate monthly installments, total interest payable, and amortization breakdown for Home Loans, Business Loans, and LAP with our accurate EMI calculator.';
       canonical = 'https://capitabee.com/emi-calculator';
+    } else if (currentPath === '/how-it-works') {
+      title = `How It Works — 12-Stage Loan Journey | ${BRAND_CONFIG.shortName}`;
+      description =
+        'Understand our transparent 12-stage loan facilitation process from Inquiry and Documentation to Credit Assessment, Sanction, Disbursement, and POD.';
+      canonical = 'https://capitabee.com/how-it-works';
     } else if (currentPath === '/partners') {
       title = `Partner Banks & Lending Network | ${BRAND_CONFIG.shortName}`;
       description =
@@ -70,7 +75,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
     } else if (currentPath === '/contact') {
       title = `Contact Us & Advisory Office | ${BRAND_CONFIG.shortName}`;
       description =
-        'Get in touch with Capitabee Financial Services in Thane (W), Maharashtra. Call +91 8010886625 or connect on WhatsApp for personalized loan assistance.';
+        'Contact Capitabee Financial Services at Office No. 101, Ganesh Tower, Dada Patil Wadi, Shivaji Nagar, Naupada, Thane West 400602. Call +91 8010886625.';
       canonical = 'https://capitabee.com/contact';
     } else if (currentPath === '/privacy-policy') {
       title = `Privacy Policy | ${BRAND_CONFIG.shortName}`;

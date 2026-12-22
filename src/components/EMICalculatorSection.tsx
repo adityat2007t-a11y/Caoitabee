@@ -8,16 +8,19 @@ interface EMICalculatorProps {
 export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateToApply }) => {
   const [loanAmount, setLoanAmount] = useState<number>(5000000); // Default ₹50 Lakhs
   const [interestRate, setInterestRate] = useState<number>(8.5); // Default 8.5%
-  const [tenureYears, setTenureYears] = useState<number>(20); // Default 20 years
+  const [tenureUnit, setTenureUnit] = useState<'years' | 'months'>('years');
+  const [tenureValue, setTenureValue] = useState<number>(20); // Default 20 years (or 240 months)
   const [showAmortization, setShowAmortization] = useState(false);
 
-  // Accurate EMI Mathematics: E = P * r * (1 + r)^n / ((1 + r)^n - 1)
+  const totalMonths = tenureUnit === 'years' ? Math.max(1, tenureValue * 12) : Math.max(1, tenureValue);
+
+  // Accurate reducing-balance EMI Mathematics: E = P * r * (1 + r)^n / ((1 + r)^n - 1)
   const { monthlyEMI, totalInterest, totalPayment, principalPercent, interestPercent, amortizationSchedule } =
     useMemo(() => {
       const p = Math.max(10000, loanAmount || 0);
       const annualRate = Math.max(0.1, interestRate || 0.1);
       const r = annualRate / 12 / 100;
-      const n = Math.max(1, tenureYears * 12);
+      const n = totalMonths;
 
       const emi = (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
       const totalPay = emi * n;
@@ -29,11 +32,13 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
       // Year-wise Amortization
       const schedule = [];
       let balance = p;
-      for (let y = 1; y <= tenureYears; y++) {
+      const totalYears = Math.ceil(n / 12);
+      for (let y = 1; y <= totalYears; y++) {
         let yearlyInterest = 0;
         let yearlyPrincipal = 0;
+        const monthsInYear = y === totalYears ? n - (y - 1) * 12 : 12;
 
-        for (let m = 1; m <= 12; m++) {
+        for (let m = 1; m <= monthsInYear; m++) {
           const interestForMonth = balance * r;
           const principalForMonth = emi - interestForMonth;
           yearlyInterest += interestForMonth;
@@ -59,12 +64,23 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
         interestPercent: iPercent,
         amortizationSchedule: schedule,
       };
-    }, [loanAmount, interestRate, tenureYears]);
+    }, [loanAmount, interestRate, totalMonths]);
+
+  const handleToggleUnit = (nextUnit: 'years' | 'months') => {
+    if (nextUnit === tenureUnit) return;
+    if (nextUnit === 'months') {
+      setTenureValue(Math.min(360, Math.max(6, tenureValue * 12)));
+    } else {
+      setTenureValue(Math.min(30, Math.max(1, Math.round(tenureValue / 12))));
+    }
+    setTenureUnit(nextUnit);
+  };
 
   const handleReset = () => {
     setLoanAmount(5000000);
     setInterestRate(8.5);
-    setTenureYears(20);
+    setTenureUnit('years');
+    setTenureValue(20);
     setShowAmortization(false);
   };
 
@@ -149,29 +165,57 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
               </div>
             </div>
 
-            {/* Tenure Slider */}
+            {/* Tenure Slider with Years / Months Toggle */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#56697A]">
-                  Loan Tenure
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#56697A]">
+                    Loan Tenure
+                  </label>
+                  <div className="inline-flex rounded-lg border border-[#E8E2D5] bg-[#FBF7EE] p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleUnit('years')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        tenureUnit === 'years'
+                          ? 'bg-[#173B5E] text-[#FFFDF8]'
+                          : 'text-[#56697A] hover:text-[#173B5E]'
+                      }`}
+                    >
+                      Years
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleUnit('months')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        tenureUnit === 'months'
+                          ? 'bg-[#173B5E] text-[#FFFDF8]'
+                          : 'text-[#56697A] hover:text-[#173B5E]'
+                      }`}
+                    >
+                      Months
+                    </button>
+                  </div>
+                </div>
                 <span className="text-lg font-black text-[#173B5E]">
-                  {tenureYears} Years ({tenureYears * 12} Months)
+                  {tenureUnit === 'years'
+                    ? `${tenureValue} Years (${totalMonths} Months)`
+                    : `${tenureValue} Months (${(tenureValue / 12).toFixed(1)} Years)`}
                 </span>
               </div>
               <input
                 type="range"
-                min={1}
-                max={30}
-                step={1}
-                value={tenureYears}
-                onChange={(e) => setTenureYears(Number(e.target.value))}
+                min={tenureUnit === 'years' ? 1 : 6}
+                max={tenureUnit === 'years' ? 30 : 360}
+                step={tenureUnit === 'years' ? 1 : 6}
+                value={tenureValue}
+                onChange={(e) => setTenureValue(Number(e.target.value))}
                 className="w-full h-2 bg-[#E8E2D5] rounded-lg appearance-none cursor-pointer accent-[#D5A33A]"
               />
               <div className="flex justify-between text-[11px] text-[#7E90A0]">
-                <span>1 Year</span>
-                <span>15 Years</span>
-                <span>30 Years</span>
+                <span>{tenureUnit === 'years' ? '1 Year' : '6 Months'}</span>
+                <span>{tenureUnit === 'years' ? '15 Years' : '180 Months'}</span>
+                <span>{tenureUnit === 'years' ? '30 Years' : '360 Months'}</span>
               </div>
             </div>
 
@@ -180,32 +224,38 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#56697A]">Quick Presets:</span>
                 <button
+                  type="button"
                   onClick={() => {
                     setLoanAmount(3000000);
                     setInterestRate(7.2);
-                    setTenureYears(20);
+                    setTenureUnit('years');
+                    setTenureValue(20);
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors cursor-pointer"
                 >
                   Home 30L
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setLoanAmount(7500000);
                     setInterestRate(8.5);
-                    setTenureYears(15);
+                    setTenureUnit('years');
+                    setTenureValue(15);
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors cursor-pointer"
                 >
                   LAP 75L
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setLoanAmount(2500000);
                     setInterestRate(14);
-                    setTenureYears(5);
+                    setTenureUnit('years');
+                    setTenureValue(5);
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBF7EE] border border-[#E8E2D5] hover:border-[#D5A33A] text-[#173B5E] transition-colors cursor-pointer"
                 >
                   MSME 25L
                 </button>
@@ -332,6 +382,10 @@ export const EMICalculatorSection: React.FC<EMICalculatorProps> = ({ onNavigateT
             </div>
           </div>
         )}
+        {/* Illustrative Disclaimer */}
+        <p className="text-[11px] text-[#7E90A0] text-center max-w-3xl mx-auto leading-relaxed">
+          Disclaimer: All EMI figures, interest outgo, and amortization schedules are illustrative estimates calculated using the standard reducing-balance formula. Actual EMI, interest rate, processing fees, and repayment schedule are determined solely by the respective lending institution at the time of final sanction.
+        </p>
       </div>
     </section>
   );

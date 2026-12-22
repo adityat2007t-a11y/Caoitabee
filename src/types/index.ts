@@ -161,6 +161,7 @@ export interface DocumentRecord {
   fileName: string;
   fileSize?: string;
   fileUrl?: string;
+  storagePath?: string;
   status: DocumentStatus;
   uploadedAt?: string;
   requestedAt?: string;
@@ -278,3 +279,64 @@ export interface AssociateDocumentStatusPayload {
   updatedBy: string;
 }
 
+export type PortalRole =
+  | 'super_admin'
+  | 'admin'
+  | 'sales_executive'
+  | 'processing_executive'
+  | 'associate'
+  | 'customer';
+
+export interface SupportTicket {
+  id: string;
+  customerId?: string;
+  applicationId?: string;
+  subject: string;
+  message: string;
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+  response?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface BankingPartnerRecord {
+  id: string;
+  name: string;
+  type: 'Bank' | 'NBFC' | 'HFC' | 'Financial Institution';
+  category: string;
+  logoUrl?: string;
+  isVerified: boolean;
+  isActive: boolean;
+  displayOrder?: number;
+}
+
+export interface DocumentVersion {
+  id: string;
+  documentId: string;
+  versionNumber: number;
+  fileName: string;
+  storagePath: string;
+  fileSize?: string;
+  uploadedAt: string;
+  status: DocumentStatus;
+  rejectionReason?: string;
+}
+
+export interface ApplicationFormPayload {
+  fullName: string;
+  mobileNumber: string;
+  email?: string;
+  city?: string;
+  state?: string;
+  loanType: string;
+  requiredLoanAmount: number;
+  loanPurpose?: string;
+  employmentType?: string;
+  businessName?: string;
+  businessType?: string;
+  annualTurnover?: string;
+  preferredContactMethod?: string;
+  associateName?: string;
+  consentContact?: boolean;
+  consentPrivacy?: boolean;
+}
